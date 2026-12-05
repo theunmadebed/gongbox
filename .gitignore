@@ -1,0 +1,10 @@
+build/
+*.fwsc
+!base/web/m-bootloader/*.fwsc
+*.o
+*.elf
+*.dis
+*.bin
+!base/web/m-bootloader/*.boot
+__pycache__/
+.DS_Store

@@ -1,0 +1,31 @@
+# The measuring build only: GB_MEASURE=1 ./build.sh
+#
+# PARTIALS is set here rather than assumed, because a measuring image may be built with
+# GB_PARTIALS=4 (12 Nov's is), and the peak below counts partials, not gongs.
+wait 600
+expect measure 1
+expect pkring 0
+press GLO
+wait 50
+tapkey b4
+wait 50
+release GLO
+wait 50
+expect partials 8
+key w8 down
+key w8 up
+wait 300
+expect ringing 1
+expect pkring 1
+expect pkpart 8
+shot 10-measure.png
+wait 9000
+expect ringing 0
+expect pkring 1
+press HOME
+wait 60
+release HOME
+wait 60
+expect page 0
+expect pkring 0
+expect pkpart 0

@@ -1,0 +1,99 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026 Jack Glass
+
+   GONGBOX'S SITE IN THE INSTRUMENT'S OWN BRONZE (base/tools/manual_html.py --css).
+
+   The five numbers are the unit's, copied out of COLWAY[1] in pool/app.c - the row
+   gb.way picks by default - so the page and the screen are the same colours and not
+   two people's idea of bronze:
+
+       ground  #2b0f0d    the screen's background      -> --paper
+       gold    #e9b85a    headings and values          -> --hot, --hot-ink
+       label   #cfa57c    the small words beside them  -> --muted
+       lit     #fff1d0    what is lit or playing       -> --ink (the body text)
+       rule    #6b332a    the lines between things     -> --rule
+
+   Only the custom properties at :root are touched. Every rule in manual_html.py's
+   own CSS is built on them, so the whole site follows and there is no second copy
+   of that stylesheet to keep in step.
+
+   CONTRAST, measured rather than eyeballed, all against the #2b0f0d ground:
+   the body text 15.9:1, the gold 9.7:1, the label 7.9:1. WCAG 2.2 AA wants 4.5:1
+   for text and 3:1 for large text, so the smallest of the three has it twice over.
+   That matters here: the three colours ARE the instrument's, and if one of them did
+   not reach 4.5:1 the page would have to differ from the unit. None of them does. */
+
+:root {
+  --paper: #2b0f0d;          /* the screen's ground */
+  --sheet: #3b1613;          /* a shade of it, for code and callouts */
+  --rule: #6b332a;           /* the screen's rule */
+  --ink: #fff1d0;            /* the screen's "lit": the body text */
+  --muted: #cfa57c;          /* the screen's label */
+  --hot: #e9b85a;            /* the screen's gold */
+  --hot-ink: #e9b85a;        /* and as text: 9.7:1 on the ground, so it needs no darker twin */
+  --hot-t: #4a2118;          /* the accent's tint - DARK here, because the page is */
+  --cool: #cfa57c;
+  --cool-t: #40231c;
+  color-scheme: dark;
+}
+
+/* The page is dark at every setting. A reader who prefers light gets a dark page
+   anyway, which is the deliberate choice: the point of the colourway is that the
+   page looks like the thing in your hands. Nothing here is colour-coded, so no
+   information is lost either way. */
+
+/* The screenshots are 240 x 240 of a physical screen. Left to themselves they
+   stretch to the column and go soft, so they are pinned to a sensible size and
+   scaled with whole pixels - the same reason tools/page_sheet.py doubles rather
+   than resamples. The border stands them off a background that is nearly their
+   own colour. */
+img {
+  image-rendering: pixelated;
+  width: 240px;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+/* Two screens side by side where the text compares them, one under the other on
+   a phone. */
+p:has(> img + img) { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* The warning. There is one on this site and it is the one that says the firmware
+   is replaced, so it is a blockquote and it is the only thing on the page with a
+   gold edge. */
+blockquote {
+  border-inline-start: 4px solid var(--hot);
+  background: var(--hot-t);
+  margin-inline: 0;
+  padding: 12px 16px;
+  border-radius: 0 4px 4px 0;
+}
+
+/* THE INSTALL BUTTON. The landing page asks for a button, and manual_html.py
+   escapes the markdown it is given, so there is no HTML to write and no class to
+   hang this on - a bold link on its own line comes out as
+
+       <p><strong><a href="install/">Install Gongbox X.Y</a></strong></p>
+
+   and that is what is styled here. The selector is keyed on the href, which is
+   the site's own fixed path and not something that can move, so the rule cannot
+   start matching some other link. The nav's "Install" link has the same href and
+   is deliberately left out: it is not inside a <strong>. */
+main p > strong > a[href="install/"] {
+    display: inline-block;
+    padding: 12px 22px;
+    border-radius: 6px;
+    background: var(--hot);
+    color: var(--paper);
+    text-decoration: none;
+    font-size: 19px;
+}
+main p > strong > a[href="install/"]:hover,
+main p > strong > a[href="install/"]:focus-visible {
+    /* --ink on --paper is the body text's own pair, 15.9:1, so the hovered
+       state is no harder to read than the page around it */
+    background: var(--ink);
+}

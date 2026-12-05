@@ -1,0 +1,373 @@
+# A UNIT ON 1.0 STILL HAS ITS BANK, AND THIS BUILD LOADS IT.
+#
+# THE RULE: AN UPDATE KEEPS THE PRESETS ALREADY ON THAT UNIT. 1.0 is the oldest
+# release in the field, so such a bank has to load through to 1.7 before any
+# unit is written to.
+#
+# WHAT A 1.0 UNIT HAS. pool/site/published.json: both units in the field wrote
+# their presets as SAVE VERSION 15 - one on release 1.0 and the other on
+# 1.1. A version-15 record is 227 bytes, so a slot is 228 and a bank of eleven
+# is 2,518. This build's record is 334, a slot 335 and a bank 3,695. So his
+# bank has to be RESTRIDED before a single field of it can be read, and then
+# every version from 15 to 20 converted in turn - five conversions, two of
+# them to the same knob (MIX, at 1.6 and again at 1.7).
+#
+# AND FROM VERSION 20 THE RESTRIDE IS NO LONGER A STRAIGHT MOVE. The pattern
+# grew in the MIDDLE of the record - 160 bytes of bars and rest bits became
+# 128 of bars and 128 of octave nibbles - so the bytes after it shift by 96
+# relative to the bytes before it and each slot is rebuilt rather than copied.
+# That makes this file's claim a sharper one than it was.
+#
+# WHAT THIS FILE PROVES AND WHAT IT LEAVES TO ANOTHER CHECK. Here: that an
+# eleven-slot bank written by 1.0 is FOUND - read as full, not empty - that
+# every slot in it loads, that the slots keep their own identities through the
+# restride, and that writing into the bank afterwards migrates it without
+# losing the slots already there.
+#
+# It deliberately does NOT re-check what each converted field comes out as.
+# tools/preset_id_check.py does that, byte for byte, against the real record
+# copied off a unit in the field - `preset-gongbox-1.0.rec`, 227
+# bytes as 1.0 wrote them - and a second home-made answer to the
+# same question is a second thing to keep in step. The two together are the
+# claim: that one says a 1.0 RECORD converts correctly, this one says a 1.0
+# BANK is read at all.
+#
+# THE SLOTS ARE 0, 5 AND 10 and that is not decoration. pre_read() restrides a
+# bank BACKWARDS from the last slot, so slot 10 is the one a restride off by
+# one overwrites first and slot 0 the one it reaches last. A test that used
+# only the first slot would pass with the loop broken at the other end.
+#
+# WHAT WOULD FAIL, PUT BACK AND MEASURED: with GB_SAVE_VER_MIN raised to 16,
+# so that a version-15 bank is one this build "does not know", the bank reads
+# as eleven empty slots and this file goes red on `prefull == 3, got 0` - the
+# exact outcome the standing rule forbids, and what every unit in the field
+# would have met if the record had grown without pre_read()'s restride.
+
+wait 600
+
+expect saverecver 20
+expect savereclen 334
+expect prebanklen 3695
+
+# ---- THREE PRESETS, EACH TELLING ITSELF APART ----------------------------
+# DECAY is the handle: it is in a version-15 record, it is not converted by any
+# of the four conversions, and it reads back off the panel as a dial number.
+# Three different values in the first, middle and last slot.
+#
+# ONE CLICK OF A KNOB IS TWO DIAL UNITS - the first draft of this file read it
+# as one and every expectation was double what it asked for.
+tap HOME
+wait 60
+turn K1 -200
+wait 150
+turn K1 +5
+wait 200
+expect knob0 10
+tap SAVE
+wait 300
+expect prebank 0
+key b0 down
+wait 1400
+key b0 up
+wait 400
+expect prewrites 1
+
+tap HOME
+wait 60
+turn K1 +20
+wait 250
+expect knob0 50
+tap SAVE
+wait 300
+key b5 down
+wait 1400
+key b5 up
+wait 400
+expect prewrites 2
+
+tap HOME
+wait 60
+turn K1 +20
+wait 250
+expect knob0 90
+tap SAVE
+wait 300
+key b10 down
+wait 1400
+key b10 up
+wait 400
+expect prewrites 3
+expect prefull 3
+# bits 0, 5 and 10
+expect prebits 1057
+expect prebankver 20
+
+# ---- NOW IT IS THE FRIEND'S BANK -----------------------------------------
+# pre_agebank undoes every part of the growth and stamps version 15: 228-byte
+# slots, 227-byte records, the accent back to its old number, and the eleven
+# bytes added since taken out again. It refuses rather than guessing where a
+# 1.0 unit could not have held what the slot holds, which is what stops this
+# line manufacturing a bank and calling it history.
+pre_agebank 0 15
+wait 100
+expect prebank 0
+expect prebankver 15
+
+# ---- THE BANK IS STILL FULL ----------------------------------------------
+# This is the line the whole file is for. A header saying version 15 with a
+# length of 227 has to be accepted, and eleven 228-byte slots found behind it.
+tap HOME
+wait 60
+tap SAVE
+wait 400
+expect prebank 0
+expect prefull 3
+expect prebits 1057
+expect keyopts 11
+
+# ---- AND EVERY SLOT LOADS, AS ITSELF -------------------------------------
+# DECAY somewhere none of the three is first, so a load that did nothing, or
+# that read the wrong slot, cannot pass.
+tap HOME
+wait 60
+turn K1 -200
+wait 150
+turn K1 +35
+wait 250
+expect knob0 70
+tap SAVE
+wait 300
+key b0 down
+wait 150
+key b0 up
+wait 600
+expect preloads 1
+expect knob0 10
+key b10 down
+wait 150
+key b10 up
+wait 600
+expect preloads 2
+expect knob0 90
+key b5 down
+wait 150
+key b5 up
+wait 600
+expect preloads 3
+expect knob0 50
+
+# ---- THE ELEVEN BYTES 1.0 NEVER WROTE COME BACK AT THEIR POWER-UP VALUES --
+# A version-15 record carries none of the hocket's second page or the accent's
+# SPAN, COLOUR and HOCKET, so a preset from a 1.0 unit must load with
+# all eleven exactly as a cold unit has them - not as whatever the panel
+# happened to hold when the preset was tapped.
+expect hockoct 0
+expect hockshift 0
+expect hockchance 100
+expect hockreps 0
+expect hock2oct 0
+expect hock2shift 0
+expect hock2chance 100
+expect hock2reps 0
+expect accspan 17
+expect acccol 50
+expect acchock 100
+
+# ---- IT IS STILL VERSION 15 UNTIL SOMETHING IS WRITTEN -------------------
+# Loading converts the record in hand and never touches flash, so three loads
+# leave the bank exactly as that unit wrote it. That is what bounds how far back
+# the NEXT release has to read, and it is the only thing that can say the
+# migration has not run yet.
+expect prebankver 15
+
+# ---- AND A SAVE MIGRATES IT WITHOUT LOSING THE THREE ---------------------
+# The first time a preset is saved on that unit, the bank becomes this
+# build's: every slot already in it is converted in place. The three must still
+# come back afterwards, and the new one with them.
+tap HOME
+wait 60
+turn K1 -200
+wait 150
+turn K1 +15
+wait 250
+expect knob0 30
+tap SAVE
+wait 300
+expect prebankver 15
+key b3 down
+wait 1400
+key b3 up
+wait 400
+expect prewrites 4
+expect prefails 0
+expect prebankver 20
+# bits 0, 3, 5 and 10
+expect prebits 1065
+expect prefull 4
+
+key b0 down
+wait 150
+key b0 up
+wait 600
+expect knob0 10
+key b5 down
+wait 150
+key b5 up
+wait 600
+expect knob0 50
+key b10 down
+wait 150
+key b10 up
+wait 600
+expect knob0 90
+key b3 down
+wait 150
+key b3 up
+wait 600
+expect knob0 30
+expect preloads 7
+
+# ---- AND IT SURVIVES A RESTART -------------------------------------------
+reboot
+wait 2000
+tap SAVE
+wait 400
+expect prefull 4
+expect prebits 1065
+expect prebankver 20
+
+# ---- AND A FULL BANK OF ELEVEN, AGED TO VERSION 19 -----------------------
+#
+# WHY A FULL ONE. The restride walks every slot and the ones that are NOT in
+# use are zeroed rather than moved, so a bank with four slots used exercises
+# four moves and seven zero-fills. A bank with ELEVEN exercises eleven moves,
+# which is the case where slot s's new home overlaps slot s+1's old one all
+# the way down - the thing the backwards walk exists for.
+#
+# AND AT VERSION 19, which is what the purple unit is running now. The bank
+# above came from 1.0 at version 15; this one is the bank the owner's own unit
+# holds today, so it is the conversion the next write to that unit depends on.
+#
+# pre_agebank refuses to make a version-19 bank out of slots whose notes carry
+# an octave, because version 19 had nowhere to put one. These eleven have no
+# recorded pattern, so there is nothing to refuse - and the refusal itself is
+# what stops this line manufacturing a bank no unit ever held.
+
+# the seven slots bank 0 has not got yet, each written at the DECAY the page
+# is showing - what is read back below is slots 0, 5 and 10, which already
+# hold 10, 50 and 90 from the top of this file
+tap HOME
+wait 60
+turn K1 -200
+wait 150
+turn K1 +30
+wait 250
+expect knob0 60
+tap SAVE
+wait 300
+key b1 down
+wait 1400
+key b1 up
+wait 400
+key b2 down
+wait 1400
+key b2 up
+wait 400
+key b4 down
+wait 1400
+key b4 up
+wait 400
+key b6 down
+wait 1400
+key b6 up
+wait 400
+key b7 down
+wait 1400
+key b7 up
+wait 400
+key b8 down
+wait 1400
+key b8 up
+wait 400
+key b9 down
+wait 1400
+key b9 up
+wait 400
+expect prefull 11
+# all eleven bits
+expect prebits 2047
+expect prebankver 20
+
+pre_agebank 0 19
+wait 100
+expect prebank 0
+expect prebankver 19
+
+# ---- AND EVERY ONE OF THE ELEVEN IS STILL THERE -------------------------
+tap HOME
+wait 60
+tap SAVE
+wait 400
+expect prebank 0
+expect prefull 11
+expect prebits 2047
+
+# the three at the ends and the middle, each loading as itself: 10, 90 and 50
+# are the values the top of this file wrote into slots 0, 10 and 5
+key b0 down
+wait 150
+key b0 up
+wait 600
+expect knob0 10
+key b10 down
+wait 150
+key b10 up
+wait 600
+expect knob0 90
+key b5 down
+wait 150
+key b5 up
+wait 600
+expect knob0 50
+# and one of the seven just written, so the aged bank is read right across
+key b4 down
+wait 150
+key b4 up
+wait 600
+expect knob0 60
+
+# ---- AND IT MIGRATES WHEN THE NEXT PRESET IS WRITTEN --------------------
+# A full bank has no free slot, so the write goes over one of the eleven -
+# which is what the page does. The header must come forward with it.
+tap HOME
+wait 60
+turn K1 -200
+wait 150
+turn K1 +40
+wait 250
+expect knob0 80
+tap SAVE
+wait 300
+key b2 down
+wait 1400
+key b2 up
+wait 400
+expect prebankver 20
+expect prefull 11
+expect prebits 2047
+key b2 down
+wait 150
+key b2 up
+wait 600
+expect knob0 80
+# and the ten around it are untouched
+key b0 down
+wait 150
+key b0 up
+wait 600
+expect knob0 10
+key b10 down
+wait 150
+key b10 up
+wait 600
+expect knob0 90

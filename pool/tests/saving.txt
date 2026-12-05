@@ -1,0 +1,309 @@
+#  THE UNIT STARTS FRESH, AND KEEPS TWO THINGS.
+#
+#  THE RULE, which replaced an earlier settings-survive-restart behaviour:
+#
+#
+#     The unit starts fresh at every power-up: factory values, Celesta, an
+#     empty sequence, hockets off, reverb off. The automatic save no longer
+#     restores the last state. The only things kept across power-off are the
+#     two Global page settings that belong to the unit, not the music: 440 or
+#     432, and the colourway. And the presets.
+#
+#  THIS FILE USED TO PROVE THE OPPOSITE. It recorded a seven-step pattern,
+#  restarted the unit and read every step back. That is deleted, because it
+#  now describes a fault: a pattern that came back after a power cycle would
+#  be the bug. What is here instead is the same shape of test with the rule
+#  turned round - the two settings come back, and nothing else does, each one
+#  named rather than left to "and the rest".
+#
+#  THE NUMBERS ARE STILL THE RULE AND NOT A GUESS: a change is written when
+#  the instrument has been quiet for 2 s, nothing is sounding, no key and no
+#  button is down, the bytes really differ from what the flash holds, and the
+#  last write was 30 s ago.
+
+wait 100
+expect saveloaded 0
+expect saves 0
+expect savefails 0
+
+#  ---- THE SHAPE OF THE TWO RECORDS -----------------------------------
+#  Both are asserted here so that the numbers written down are the firmware's
+#  and not a sum done by hand. The unit record is what boots; the full one
+#  is what a preset and the MIDI record tool carry.
+expect saveunitver 1
+expect saveunitlen 8
+# FIFTEEN. The record's SHAPE is unchanged at 227 bytes - what
+# changed is what two of its bytes MEAN, which is why 15 is
+# the first version that READS its predecessor instead of dropping it.
+# The record is version 20 - EVERY RECORDED NOTE CARRIES THE
+# OCTAVE IT WAS PLAYED AT, which took the pattern from 160 bytes to 256 and
+# the record from 238 to 334. The versions CHAIN, so 14 through 19 are all
+# still read; a note's octave reads 0 - "at the OCTAVE knob" - in every
+# record written before this, so an old pattern sounds exactly as it did.
+expect saverecver 20
+expect saverecverold 19
+expect savereclen 334
+
+#  ---- THE UNIT COMES UP FRESH ----------------------------------------
+#  The list above, point by point, on a store that has never been written -
+#  which is also what every power-up looks like from now on.
+expect voice 1
+expect seqlen 0
+expect hockmode 0
+expect hock2mode 0
+expect revprog 0
+expect tuning 0
+expect layout 0
+expect seqplaying 0
+expect seqdir 0
+expect transpose 0
+
+#  Two seconds of quiet after power-on and the factory unit record goes in
+#  once, which is also the proof that the store works on this unit at all.
+wait 4000
+expect saves 1
+expect saveowed 0
+
+#  ---- A CHANGE TO ONE OF THE TWO IS OWED AT ONCE ----------------------
+#  The colourway, which is one of the two settings that belong to the unit.
+tap GLO
+tapkey b7
+tap HOME
+wait 100
+expect way 2
+expect saveowed 1
+wait 5000
+expect saves 1
+expect saveowed 1
+
+#  Past the rate limit it goes in.
+wait 35000
+expect saves 2
+expect saveowed 0
+
+#  ---- AND NOTHING ELSE OWES A WRITE AT ALL ---------------------------
+#  THIS IS THE HEART OF IT. Every one of these used to mark the
+#  record owed and be written to flash; none of them may now. They are done
+#  one after another and the owed flag is read after each, so a setting that
+#  crept back into the unit record says WHICH setting it was.
+#
+#  A KNOB.
+turn K3 -20
+wait 3000
+expect tiltstep 10
+expect saveowed 0
+
+#  THE VOICE.
+press SEL
+tapkey b1
+release SEL
+tap HOME
+wait 3000
+expect voice 0
+expect saveowed 0
+
+#  A SCALE. Nine and not two: a black key is a SLOT on the page and
+#  dev_tun_at() does the translation, so
+#  the third key of page 1 is scale 9.
+tap ENV
+tapkey b2
+tap HOME
+wait 3000
+expect tuning 9
+expect saveowed 0
+
+#  A LAYOUT.
+tap LFO
+tapkey b3
+tap HOME
+wait 3000
+expect layout 3
+expect saveowed 0
+
+#  A REVERB PROGRAM.
+tap FX
+tapkey b2
+tap HOME
+wait 3000
+expect revprog 2
+expect saveowed 0
+
+#  BOTH HOCKET MODES - and these were new to `gb`, which makes
+#  them the likeliest of the lot to have been packed into the wrong record.
+tap ARP
+tapkey b1
+wait 200
+expect hockmode 1
+# ARP walks four pages, so Hocket 2 is two
+# taps away - its own ANSWER page and Hocket 1's sit between.
+tap ARP
+wait 60
+tap ARP
+tapkey b2
+wait 200
+expect hock2mode 2
+tap HOME
+wait 3000
+expect saveowed 0
+
+#  A RECORDED PATTERN, which is the thing that was lost.
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 50
+tapkey w5
+wait 50
+tapkey b2
+wait 50
+tapkey w11
+wait 50
+tap REC
+wait 3000
+expect seqlen 4
+expect saveowed 0
+
+#  TEMPO, WIDTH AND ROOT, the three left-hand encoders.
+turn SELECT +10
+turn PRESET -30
+turn ALGO +4
+wait 3000
+expect tempo 130
+#  WIDTH POWERS UP AT 50 since 1.8, where it was 100, so -30 from the
+#  power-up value lands on 20 and not on 70. What is asserted is the TURN
+#  reaching the setting and being saved, which is the same claim at either
+#  value.
+expect width 20
+expect root 49
+expect saveowed 0
+
+#  AND AFTER ALL OF THAT, PAST THE RATE LIMIT, STILL TWO WRITES.
+wait 35000
+expect saves 2
+expect saveowed 0
+
+#  ---- WHAT COMES BACK, AND WHAT DOES NOT -----------------------------
+#  The restart is the whole point.
+reboot
+wait 1000
+expect saveloaded 1
+
+#  THE TWO THAT COME BACK.
+expect way 2
+expect a432 0
+
+#  AND EVERY ONE OF THE REST IS AT ITS FACTORY VALUE. Each is named,
+#  because "nothing else came back" is a claim about a list and this is the
+#  list: a setting added to the record by mistake in some later round would
+#  show up here as one line and not as a feeling.
+expect voice 1
+expect tiltstep 50
+expect knob0 66
+expect tuning 0
+expect layout 0
+expect revprog 0
+expect hockmode 0
+expect hock2mode 0
+expect hockmodeset 0
+expect hock2modeset 0
+expect seqlen 0
+expect seqbar0 -1
+expect seqplaying 0
+expect seqdir 0
+expect transpose 0
+expect tempo 120
+#  and the power-up value itself, which is 50 since 1.8
+expect width 50
+expect root 45
+expect saves 0
+
+#  A restart on its own writes nothing - the flash already says this.
+wait 5000
+expect saves 0
+expect saveowed 0
+
+#  ---- 432 Hz COMES BACK TOO, and it is the other half of the pair ----
+tap GLO
+tapkey b1
+tap HOME
+wait 100
+expect a432 1
+wait 40000
+expect saves 1
+reboot
+wait 1000
+expect saveloaded 1
+expect a432 1
+expect way 2
+
+#  ---- NOTHING IS WRITTEN WHILE A GONG IS SOUNDING --------------------
+#  DECAY to the top, so a strike rings for eight seconds and outlasts the
+#  rate limit on purpose.
+turn K1 +60
+wait 1000
+expect decay10 80
+tap GLO
+tapkey b0
+tap HOME
+wait 100
+expect a432 0
+tapkey w7
+wait 4000
+expect ringing 1
+expect saves 0
+expect saveowed 1
+#  and the moment it goes quiet, in it goes
+wait 12000
+expect ringing 0
+expect saves 1
+
+#  ---- A FAILING PART is counted, not believed ------------------------
+#  storage.c reads the record back before reporting success.
+reboot
+wait 1000
+expect saves 0
+expect a432 0
+flash_fail 1
+tap GLO
+tapkey b1
+tap HOME
+wait 100
+expect a432 1
+wait 4000
+expect savefails 1
+expect saves 0
+wait 35000
+expect savefails 2
+expect saves 0
+
+#  And when the part answers again, the record goes in.
+flash_fail 0
+wait 35000
+expect saves 1
+expect savefails 2
+expect saveowed 0
+
+#  ---- AND A RECORD FROM AN OLDER FIRMWARE IS TURNED AWAY -------------
+#  A unit flashed with this image has 225 bytes of version-13 GBX1 record
+#  sitting at OBJ_SET, and "the unit starts fresh" has to be true of THAT
+#  unit and not only of one with an empty store. set_oldrec writes exactly
+#  that object - the real bytes, through the store, with its CRC agreeing -
+#  and the boot after it must find nothing it can use.
+set_oldrec
+reboot
+wait 1000
+expect saveloaded 0
+expect way 1
+expect a432 0
+expect voice 1
+#  and the next write replaces it, so the unit is not stuck refusing its
+#  own object for ever
+wait 4000
+expect saves 1
+expect saveloaded 0
+reboot
+wait 1000
+expect saveloaded 1

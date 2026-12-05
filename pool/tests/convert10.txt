@@ -1,0 +1,465 @@
+# SAVED PRESETS SOUND THE SAME AFTER THE RE-SCALE.
+#
+# THE RULE: saved presets are converted so they sound the same as before, and
+# a saved FOLD above the old 80 becomes the new top.
+#
+# THE RECORD'S SHAPE DID NOT CHANGE - 227 bytes either way, no field added,
+# removed or moved. What changed is what two of its bytes MEAN. So version 15
+# is the first that READS its predecessor instead of dropping it: all the
+# bytes are there and they can be converted.
+#
+# WHAT "SOUNDS THE SAME" MEANS, and it is why this file reads `foldeng` and
+# `accamteng` rather than the dials: the DIAL must move (that is the whole
+# point of the re-scale) and what the ENGINE is handed must not. A check on
+# the dial alone would pass a build that converted nothing; a check on the
+# engine alone would pass one that converted twice.
+#
+# THE OLD BANK IS MADE, not rebuilt: pre_agebank stamps a bank this build
+# wrote back to version 14, which is byte for byte what a 0.28 unit holds.
+
+wait 600
+
+# The record is version 20 - EVERY RECORDED NOTE CARRIES THE
+# OCTAVE IT WAS PLAYED AT, which took the pattern from 160 bytes to 256 and
+# the record from 238 to 334. The versions CHAIN, so 14 through 19 are all
+# still read; a note's octave reads 0 - "at the OCTAVE knob" - in every
+# record written before this, so an old pattern sounds exactly as it did.
+expect saverecver 20
+expect saverecverold 19
+expect savereclen 334
+
+# ---- A PRESET SAVED AT A DIAL POSITION, THEN AGED -------------------
+# FOLD dial 50 on this build is engine 4000 (ten-thousandths of 0.80).
+tap SEL
+wait 60
+tap SEL
+wait 80
+turn K1 -200
+wait 150
+turn K1 +25
+wait 150
+expect fold 50
+expect foldeng 4000
+
+# AMOUNT dial 50 is engine 60.
+tap HOME
+wait 60
+tap SEQ
+tap SEQ
+tap SEQ
+wait 100
+expect seqaccamt 50
+expect accamteng 60
+
+tap HOME
+wait 60
+tap SAVE
+wait 300
+key b0 down
+wait 1400
+key b0 up
+wait 400
+expect prewrites 1
+
+# NOW AGE THE BANK. Its header and its one slot say version 14, so the bytes
+# in it mean what they meant on 0.28: FOLD 50 was engine 5000 and AMOUNT 50
+# was engine 50.
+pre_agebank 0
+wait 100
+# the presets page is STILL OPEN on bank 0 here - the save above never left
+# it - so this reads bank 0 without touching anything. A `tap SAVE` here
+# would advance to bank 1, which has never been written: prebankver says -1
+# for a bank with no readable header, which is how this was found.
+expect prebank 0
+expect prebankver 14
+
+# ---- MOVE BOTH DIALS SOMEWHERE ELSE, so a load that did nothing cannot
+# ---- pass what follows ---------------------------------------------
+tap SEL
+wait 60
+tap SEL
+wait 80
+turn K1 +200
+wait 150
+expect fold 100
+tap HOME
+wait 60
+tap SEQ
+tap SEQ
+tap SEQ
+wait 100
+turn K1 -200
+wait 150
+expect seqaccamt 0
+tap HOME
+wait 60
+
+# ---- AND LOAD IT. The DIALS must have MOVED and the ENGINE must not --
+tap SAVE
+wait 300
+tapkey b0
+wait 600
+expect preloads 1
+
+# FOLD: the old dial 50 asked for engine 0.50. On this build that needs dial
+# 62 (50 * 100 / 80 = 62), and 62 * 80 / 100 is 49.6 - 4960 of ten thousand
+# against the 5000 it used to be. THE GAP IS 40 AND A DIAL STEP IS 80, so it
+# is HALF A DIAL STEP, worked out and not guessed at. That is what "sounds
+# the same" can mean here: the dial cannot express the other half.
+expect fold 62
+expect foldeng 4960
+
+# AMOUNT: the old dial 50 asked for engine 50. On this build that needs dial
+# 37 ((50 - 20) * 100 / 80 = 37.5, truncated), and 20 + 37 * 80 / 100 is 49.6,
+# truncated to 49 - ONE ENGINE UNIT short of 50. A dial step is 0.8 of an
+# engine unit here, so that is a step and a quarter: the smallest move the
+# dial can make is already bigger than the error.
+expect seqaccamt 37
+expect accamteng 49
+
+# ---- AND A SAVED FOLD ABOVE 80 BECOMES THE NEW TOP ------------------
+tap SEL
+wait 60
+tap SEL
+wait 80
+turn K1 +200
+wait 150
+expect fold 100
+tap HOME
+wait 60
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+expect prebank 1
+key b1 down
+wait 1400
+key b1 up
+wait 400
+expect prewrites 2
+pre_agebank 1
+wait 100
+
+# a saved 100 at version 14 meant engine 1.00, which this build cannot ask
+# for at all - its top is 0.80 - so it goes to the top and stays there
+tap SEL
+wait 60
+tap SEL
+wait 80
+turn K1 -200
+wait 150
+expect fold 0
+tap HOME
+wait 60
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tapkey b1
+wait 600
+expect fold 100
+expect foldeng 8000
+
+# ---- AND THE BOTTOM OF THE OLD AMOUNT TRAVEL CLAMPS TO 0 ------------
+# A saved AMOUNT of 10 asked for engine 10, below this build's floor of 20.
+# There is no dial position for it, so it clamps to 0 - the part that was cut.
+tap HOME
+wait 60
+tap SEQ
+tap SEQ
+tap SEQ
+wait 100
+turn K1 -200
+wait 150
+turn K1 +5
+wait 150
+expect seqaccamt 10
+tap HOME
+wait 60
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+expect prebank 2
+key b2 down
+wait 1400
+key b2 up
+wait 400
+pre_agebank 2
+wait 100
+tap HOME
+wait 60
+tap SEQ
+tap SEQ
+tap SEQ
+wait 100
+turn K1 +200
+wait 150
+expect seqaccamt 100
+tap HOME
+wait 60
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tapkey b2
+wait 600
+expect seqaccamt 0
+expect accamteng 20
+
+# ---- A BANK IS MIGRATED WHEN IT IS WRITTEN, not when it is read -----
+# Bank 0 is still at version 14 after all those loads, because loading
+# converts the record in hand and never touches flash. Saving into it stamps
+# it and converts the slots already there - so the slot saved earlier must
+# still come back at the SAME engine value afterwards.
+tap HOME
+wait 60
+tap SAVE
+wait 300
+expect prebank 0
+# AND READ THE BANK'S OWN VERSION BYTE, which is the only thing that can tell
+# whether the migration ran: it changes NO SOUND, because every slot carries
+# its own version and sv_unpack() converts per slot. I put the fault back -
+# the migration skipped entirely - and all 22 pool checks passed. What it
+# buys is that a bank which is written to stops being an old bank, so the
+# next firmware only ever has to read one version back.
+expect prebankver 14
+key b4 down
+wait 1400
+key b4 up
+wait 400
+expect prebankver 20
+expect prefails 0
+# bits 0 and 4: the slot saved at the top of this file and the one just now
+expect prebits 17
+# AN EXPLICIT SHORT PRESS and not `tapkey`, which is a press and a release in
+# one host step - three taps in this file landed and the fourth did not, and
+# a gesture that depends on which side of a frame it falls is not one to
+# measure a conversion with. 150 ms is a tap; PRE_HOLD_MS is 1000.
+key b0 down
+wait 150
+key b0 up
+wait 600
+expect preloads 4
+expect fold 62
+expect foldeng 4960
+expect seqaccamt 37
+expect accamteng 49
+
+# and the bank is version 17 now, so ageing it again would be the only way
+# back - which is to say the migration happened exactly once
+
+# ====================================================================
+# AND THE RECORD IS ELEVEN BYTES LONGER
+#
+# Every conversion above is a change of MEANING over bytes that were already
+# in the right places - 227 bytes at 14, at 15 and at 16. Version 17 is 238,
+# so a bank of 228-byte slots has to be RESTRIDED into one of 239 before any
+# of it can be read at all. pre_agebank undoes the whole of that growth, so
+# what these cases load is byte for byte what a 1.2 unit holds.
+#
+# WHAT WOULD HAPPEN WITHOUT IT: pre_used() would read a header saying version
+# 14 with a record length of 238, refuse the bank, and all eleven slots would
+# come up EMPTY. Not erased - but empty is a wiped bank as far as a player is
+# concerned, and no update may wipe presets. That is the standing rule.
+
+# ---- THE EIGHT HOCKET SETTINGS COME BACK AT THEIR POWER-UP VALUES ---
+# A version-16 record carried none of them, so a preset saved by 1.2 must
+# load with the hocket exactly as it was before those bytes existed: no
+# octave, no shift, always sounding, no repeats.
+#
+# THE SLOT IS SAVED WITH THEM AT HOME, which is where they are at boot, and
+# that is not a convenience: pre_agebank REFUSES a bank whose slots hold
+# anything else, because a version-16 bank could not have held it and faking
+# one is how a test starts proving something no unit will ever do. (It does
+# refuse - it was the first thing this case hit while being written, naming
+# the slot and the byte.) What makes the load observable is a field that IS
+# in a version-16 record: Hocket 1's LEVEL, moved right down.
+tap HOME
+wait 60
+tap ARP
+wait 150
+expect listpage 0
+turn K1 -60
+wait 250
+expect hocklevel 0
+tap HOME
+wait 60
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+expect prebank 3
+key b0 down
+wait 1400
+key b0 up
+wait 400
+expect prewrites 5
+pre_agebank 3 16
+wait 100
+expect prebankver 16
+
+# NOW MOVE ALL FOUR ANSWER KNOBS AND THE LEVEL, so a load that did nothing
+# cannot pass what follows
+tap HOME
+wait 60
+tap ARP
+wait 150
+turn K1 +60
+wait 250
+expect hocklevel 100
+tap ARP
+wait 150
+expect listpage 1
+turn K1 +10
+turn K2 -10
+turn K3 -60
+turn K4 +10
+wait 250
+expect hockoct 2
+expect hockshift -7
+expect hockchance 0
+expect hockreps 3
+
+# AND LOAD THE AGED SLOT. Its eleven new bytes do not exist, so all four must
+# come back at their power-up values - and the load must happen at all, which
+# is the restride.
+tap HOME
+wait 60
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+key b0 down
+wait 150
+key b0 up
+wait 600
+expect hocklevel 0
+expect hockoct 0
+expect hockshift 0
+expect hockchance 100
+expect hockreps 0
+expect hock2oct 0
+expect hock2shift 0
+expect hock2chance 100
+expect hock2reps 0
+# and the accent's three, the same way
+expect accspan 17
+expect acccol 50
+expect acchock 100
+
+# ---- AND THE ACCENT'S FIVE RETIRED CHOICES -------------------------
+# "Every 3rd" was shape 2 in the old eleven. It is Pulse at SPAN 3 now, and
+# nothing on the unit can be set to shape 2 any more - so this is made the
+# only way it can be: set Pulse at span 3, save, and age the bank, which
+# writes the old number back through the inverse of the converter's own
+# table. Loading it must give Pulse at span 3 again.
+tap HOME
+wait 60
+tap SEQ
+tap SEQ
+tap SEQ
+wait 150
+expect listpage 2
+tapkey b1
+wait 100
+expect seqaccent 1
+turn K2 -40
+turn K2 +1
+wait 250
+expect accspan 3
+tap HOME
+wait 60
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+expect prebank 3
+key b1 down
+wait 1400
+key b1 up
+wait 400
+expect prewrites 6
+pre_agebank 3 16
+wait 100
+expect prebankver 16
+
+# somewhere else entirely: Valley at ALL
+tap HOME
+wait 60
+tap SEQ
+tap SEQ
+tap SEQ
+wait 150
+tapkey b6
+turn K2 +40
+wait 250
+expect seqaccent 6
+expect accspan 17
+tap HOME
+wait 60
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+key b1 down
+wait 150
+key b1 up
+wait 600
+# Pulse at span 3 - the same steps "Every 3rd" accented, which is what the
+# five retired ids convert to and what tools/seq_check.py measures step for
+# step. `spaneng` as well, because a span that reached the panel and not the
+# engine would draw the right number and play the wrong accents.
+expect seqaccent 1
+expect accspan 3
+expect spaneng 3
+
+# ---- AND WRITING INTO THAT BANK MIGRATES IT, SPAN AND ALL ----------
+# Both slots are still at version 16. Saving into the bank converts every
+# slot in place - and pre_read() has already restrided it, so the span byte
+# exists to be written - so the "Every 3rd" slot must still come back as
+# Pulse at span 3 afterwards.
+tap HOME
+wait 60
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+tap SAVE
+wait 300
+expect prebankver 16
+key b5 down
+wait 1400
+key b5 up
+wait 400
+expect prebankver 20
+expect prefails 0
+key b1 down
+wait 150
+key b1 up
+wait 600
+expect seqaccent 1
+expect accspan 3
+expect spaneng 3

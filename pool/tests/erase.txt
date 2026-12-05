@@ -1,0 +1,208 @@
+# ERASE ALL PRESETS.
+#
+# ERASE ALL PRESETS sits on Global page 1: one more black key, set apart at
+# the far right, named on its tine.
+#   - Tap: nothing is erased; the screen says HOLD 3 SECONDS TO ERASE ALL
+#     PRESETS.
+#   - Hold: the screen counts 3, 2, 1. Releasing early cancels.
+#   - At the end: all 44 slots are emptied; the screen says ALL PRESETS
+#     ERASED.
+# Checks: a tap erases nothing; an early release erases nothing; a full hold
+# empties all four banks and nothing else."
+#
+# THE THREE CHECKS ARE HIS, IN HIS ORDER, and the fourth thing - "and nothing
+# else" - is checked by setting something that is NOT a preset and reading it
+# back afterwards. An erase that also cleared the panel would pass the first
+# three.
+
+wait 600
+
+# ---- THE KEY IS NAMED, AND LIT BY NOTHING --------------------------
+tap GLO
+wait 80
+expect listpage 0
+# keyopts is deliberately 0 on a held list - page_key_opts() hands those to
+# menu_name() - so the name is checked where it can be: the tine it is drawn
+# up has to FIT, which tine_fits asserts over every name the instrument
+# draws, and "Erase all" is in that walk.
+expect tinefits 1
+
+# ---- SOMETHING TO SAVE, AND SOMETHING THAT IS NOT A PRESET ---------
+tap HOME
+wait 60
+turn K1 -8
+wait 150
+expect knob0 50
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w1
+wait 50
+tapkey w7
+wait 50
+tapkey w13
+wait 50
+tap REC
+wait 250
+expect seqlen 3
+tap HOME
+wait 60
+
+# INTO BANK 1 SLOT 7 and BANK 3 SLOT 1, so "all four banks" means something
+tap SAVE
+wait 250
+expect prebank 0
+key b6 down
+wait 1400
+key b6 up
+wait 300
+expect prewrites 1
+expect prebits 64
+tap SAVE
+tap SAVE
+wait 300
+expect prebank 2
+key b0 down
+wait 1400
+key b0 up
+wait 300
+expect prewrites 2
+expect prebits 1
+tap SAVE
+tap SAVE
+wait 200
+tap HOME
+wait 100
+
+# ---- CHECK ONE: A TAP ERASES NOTHING -------------------------------
+listen
+tap GLO
+wait 80
+expect listpage 0
+unsaid ZZZZ
+tapkey 25
+wait 250
+said HOLD 3 SECONDS TO ERASE ALL PRESETS
+expect flashon 1
+expect prewrites 2
+expect prefails 0
+# and both banks are still full
+tap SAVE
+wait 300
+expect prebank 0
+expect prefull 1
+expect prebits 64
+tap SAVE
+tap SAVE
+wait 300
+expect prebank 2
+expect prefull 1
+tap SAVE
+tap SAVE
+wait 200
+tap HOME
+wait 100
+
+# ---- CHECK TWO: AN EARLY RELEASE ERASES NOTHING --------------------
+tap GLO
+wait 80
+unsaid ZZZZ
+key b10 down
+wait 400
+# the countdown has started
+expect flashon 1
+said 3
+wait 1200
+# and moved on
+said 2
+key b10 up
+wait 250
+said CANCELLED
+expect prewrites 2
+expect prefails 0
+tap SAVE
+wait 300
+expect prefull 1
+expect prebits 64
+tap SAVE
+tap SAVE
+tap SAVE
+tap SAVE
+wait 200
+tap HOME
+wait 100
+
+# ---- CHECK THREE: A FULL HOLD EMPTIES ALL FOUR BANKS ---------------
+tap GLO
+wait 80
+unsaid ZZZZ
+key b10 down
+wait 400
+said 3
+wait 1000
+said 2
+wait 1000
+said 1
+wait 900
+# past three seconds: it has gone
+said ALL PRESETS ERASED
+expect flashon 1
+# four banks, four writes
+expect prewrites 6
+expect prefails 0
+key b10 up
+wait 200
+
+# EVERY ONE OF THE FOUR IS EMPTY
+tap SAVE
+wait 300
+expect prebank 0
+expect prefull 0
+expect prebits 0
+expect precur -1
+tap SAVE
+wait 300
+expect prebank 1
+expect prefull 0
+tap SAVE
+wait 300
+expect prebank 2
+expect prefull 0
+expect prebits 0
+tap SAVE
+wait 300
+expect prebank 3
+expect prefull 0
+tap SAVE
+wait 200
+
+# ---- AND NOTHING ELSE ----------------------------------------------
+# The knob and the recorded pattern are not presets and must be exactly where
+# they were. An erase that reached into the panel would pass all three checks
+# above and fail here.
+tap HOME
+wait 100
+expect knob0 50
+expect seqlen 3
+expect seqbar0 1
+expect seqbar1 7
+expect seqbar2 13
+expect voice 1
+expect way 1
+
+# ---- AND IT SURVIVES A RESTART: they are erased in FLASH ------------
+reboot
+wait 1200
+tap SAVE
+wait 400
+expect prefull 0
+tap SAVE
+wait 300
+expect prefull 0
+tap SAVE
+wait 300
+expect prefull 0
+tap SAVE
+wait 300
+expect prefull 0

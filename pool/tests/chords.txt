@@ -1,0 +1,177 @@
+# SEQUENCER CHORDS, at the limit of two notes a step set below.
+#
+#
+# WHAT HAS TO HOLD: while REC is held, every white key pressed before all keys
+# are released lands on the same step; the step advances when the last key
+# lifts. Single notes behave as before. A black key is still a rest.
+#
+# TWO NOTES A STEP, NOT FOUR. A third key on the same
+# step is ignored: it must not steal one of the two and must not open a step
+# of its own. Four-note chords are what took the unit over its block budget,
+# and this is the bluntest of the load fixes.
+#
+# The rule is about RELEASES, not about pressing keys together, and that is
+# what the overlapping case below is for: w0 down, w2 down, w0 up, w4 down,
+# w2 up, w4 up is ONE step, because the keys were never all up in the middle
+# of it. Playing a chord by rolling it must land as a chord.
+
+wait 1600
+
+# ---- A CHORD, THEN A SINGLE NOTE -------------------------------------
+# Two keys held together, then one on its own.
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+key w0 down
+wait 30
+key w2 down
+wait 30
+key w0 up
+wait 30
+key w2 up
+wait 60
+key w7 down
+wait 30
+key w7 up
+wait 60
+tap REC
+wait 200
+expect seqlen 2
+expect seqn0 2
+expect seqn1 1
+
+# ---- A ROLLED CHORD IS STILL ONE STEP, AND THE THIRD KEY IS DROPPED ---
+# No moment in the middle where every key is up, so it is ONE step - and the
+# third key of the roll is ignored rather than opening a second one. This is
+# the case that proves both halves of the rule at once.
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+key w1 down
+wait 30
+key w3 down
+wait 30
+key w1 up
+wait 30
+key w5 down
+wait 30
+key w3 up
+wait 30
+key w5 up
+wait 60
+tap REC
+wait 200
+expect seqlen 1
+expect seqn0 2
+
+# ---- A THIRD NOTE IS IGNORED -----------------------------------------
+# Five keys all held down together. Two land, three are dropped, and the step
+# count is still one: a dropped key must not open a step of its own.
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+key w0 down
+wait 20
+key w1 down
+wait 20
+key w2 down
+wait 20
+key w3 down
+wait 20
+key w4 down
+wait 20
+key w0 up
+wait 20
+key w1 up
+wait 20
+key w2 up
+wait 20
+key w3 up
+wait 20
+key w4 up
+wait 60
+tap REC
+wait 200
+expect seqlen 1
+expect seqn0 2
+
+# ---- A BLACK KEY IS STILL A REST, AND IT CLOSES A CHORD --------------
+# A rest is a step of its own and cannot join one, so the chord that was open
+# is closed first and the rest follows it.
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+key w0 down
+wait 30
+key w2 down
+wait 30
+tapkey b0
+wait 60
+key w0 up
+wait 30
+key w2 up
+wait 60
+tap REC
+wait 200
+expect seqlen 2
+expect seqn0 2
+expect seqn1 0
+
+# ---- SINGLE NOTES BEHAVE EXACTLY AS THEY DID -------------------------
+# Four separate presses, four steps of one note. This is the case that must
+# not have changed for anybody who never plays a chord.
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 60
+tapkey w5
+wait 60
+tapkey w9
+wait 60
+tapkey w14
+wait 60
+tap REC
+wait 200
+expect seqlen 4
+expect seqn0 1
+expect seqn1 1
+expect seqn2 1
+expect seqn3 1
+
+# ---- AND A CHORD STILL HELD WHEN REC IS LET GO IS KEPT ----------------
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+key w2 down
+wait 30
+key w6 down
+wait 60
+tap REC
+wait 200
+expect seqlen 1
+expect seqn0 2
+key w2 up
+wait 30
+key w6 up
+wait 60
+# letting the keys go after REC must not add anything
+expect seqlen 1

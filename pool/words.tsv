@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Gongbox the pool: words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
+# url: https://example.invalid/gongbox/words/
+GONGBOX	gongbox
+POOL	pool
+STRANGE	strangeness
+SPACING	spacing
+DAMP	damping
+DECAY	decay
+HUMAN	human
+BLK	worst block
+XRUN	audio underruns
+PART	partials
+DROP	partials dropped
+SHED	partials shed
+RESTACK	restacks
+SLOAD	settings loaded
+SOWED	settings owed

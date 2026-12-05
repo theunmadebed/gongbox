@@ -1,0 +1,19 @@
+# Gongbox's build settings (fm1-base's tools/build.py)
+name = "GONGBOX"
+id_prefix = "FM-1_19"          # package identity, Gongbox's own: dev FM-1_1900, releases FM-1_19XXYYZZ
+usb_manufacturer = "Gongbox"
+usb_product = "GONGBOX FM-1"
+o2 = ["gb_engine.c"]            # the voice: its own unit, while the UI stays at -Os
+# -O3 is last, so it wins over the -O2 build.py gives an o2 unit. On the device it cuts
+# the hot partial loop from 50 issue slots a partial a sample to 33: clang specialises the
+# loop per wave shape there, which it will not do at -O2. The wavetable's length is in
+# gb_build.h now (GB_WLEN), not here, so a ladder build sets it in one place.
+o2_cflags = ["-DGB_SINGLE", "-DGB_FASTMATH", "-DGB_NO_SPACE",
+             "-DGB_SR=GBK(44117.647)", "-O3"]   # float, no libm, no SPACE, the chip's own rate
+include = ["gen"]        # tools/gen_bigdigits.py writes app/gen/gb_bigfont.h there
+words = "words.tsv"
+ble = false                    # no radio: Gongbox needs none, and it saves 124 KB of flash and 45 KB of RAM
+tagline = "sixteen gongs, cast fresh"
+repo = ""
+licence = "GPL-3.0-only"
+credits = "Built on fm1-base and felucca-bsp (MPL-2.0), from Felucca by Leo Kuroshita."

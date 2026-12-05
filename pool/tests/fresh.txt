@@ -1,0 +1,195 @@
+# A UNIT THAT HAS NEVER RUN GONGBOX COMES UP WITH
+# FORTY-FOUR EMPTY SLOTS.
+#
+# NOTHING OF THE AUTHOR'S OWN DATA GOES OUT WITH THE
+# DOWNLOAD. A fresh install comes up with every preset slot empty. Proved here
+# in the simulator: a unit that has never run Gongbox (a blank preset area,
+# and one holding another firmware's data) starts with all 44 slots empty.
+#
+# WHY IT IS A SEPARATE FILE FROM presets.txt. That file proves the same thing
+# about a blank store in passing, on its way to testing the round trip - and a
+# claim made in passing is one a later round can take out without noticing.
+# This one makes the claim and nothing else, in the two states a stranger's
+# unit can be in, and it is the file to point at.
+#
+# THE TWO STATES, AND NEITHER IS HYPOTHETICAL. A unit arriving from M-VAVE's
+# own firmware, or from another app, has those sectors written by somebody else:
+# Gongbox's banks are plat_store objects OBJ_BANK0..3 at 0xB2000 and up, and
+# whatever wrote them last is what Gongbox reads. `pre_foreign` writes bytes
+# that are nobody's magic THROUGH the store, so the platform's own CRC agrees
+# with them - a corrupt object the store itself refuses is the store's
+# business, and a well-formed object full of somebody else's bytes is
+# Gongbox's.
+#
+# WHAT WOULD FAIL, PUT BACK AND MEASURED. pre_used() reads ten bytes of header
+# and refuses a bank on any of four counts: the magic, PRE_VER, the save
+# version with the length that version wrote, and the slot count. With all four
+# taken out, a foreign bank reads as FIVE FULL SLOTS of the eleven - the used
+# bits are two bytes of somebody else's data - and this file goes red in six
+# places (`prefull == 0, got 5` and `prebits == 4, got 1926`).
+#
+# AND TAKING OUT ONLY THE MAGIC TEST IS NOT ENOUGH TO MAKE IT FAIL, which is
+# worth writing down because it is the first thing I tried: junk at h[4] is not
+# PRE_VER either, so the next test catches it and all four banks still read
+# empty. The four tests are not a ladder of equivalent checks - the magic says
+# "Gongbox wrote this", PRE_VER says "this layout of bank", and the save
+# version and length say "this record" - but against random bytes any one of
+# them is very likely to hold. So what this file proves is the SET, and a round
+# that removes one of them on the grounds that "the test still passes" is the
+# fault this note exists to stop.
+
+wait 800
+
+# ---- STATE 1: A BLANK PRESET AREA ----------------------------------------
+# The simulator starts with nothing in any store object, which is what an FM-1
+# that has never run Gongbox has in these four.
+expect prenbank 4
+expect prenslot 11
+
+tap SAVE
+wait 300
+expect pageview 9
+expect prebank 0
+expect prefull 0
+expect precur -1
+# every one of the eleven keys is still an OPTION - an empty slot is somewhere
+# a preset can GO - which is what tells "nothing saved" apart from "no page"
+expect keyopts 11
+tap SAVE
+wait 300
+expect prebank 1
+expect prefull 0
+tap SAVE
+wait 300
+expect prebank 2
+expect prefull 0
+tap SAVE
+wait 300
+expect prebank 3
+expect prefull 0
+# forty-four of forty-four, and a tap on one of them loads nothing at all
+tapkey b5
+wait 300
+expect preloads 0
+expect prewrites 0
+expect prefull 0
+tap SAVE
+wait 100
+expect pageview 0
+
+# ---- STATE 2: ANOTHER FIRMWARE'S DATA ------------------------------------
+# Three lengths, because plat_store_load TRUNCATES to the buffer it is given:
+# a LONGER foreign object is the case a length check alone would pass, so the
+# magic is what has to refuse it. Bank 3 is left blank, so this run also says
+# the two states read the same.
+pre_foreign 0
+pre_foreign 1 short
+pre_foreign 2 long
+wait 100
+
+tap SAVE
+wait 300
+expect prebank 0
+expect prefull 0
+expect keyopts 11
+# no precur here: the tap on b5 up in state 1 left the page pointing at slot 5
+# and it stays there, which is the page's own cursor and not a fact about any
+# bank. (It read -1 the first time round, on a page that had never been used.)
+tap SAVE
+wait 300
+expect prebank 1
+expect prefull 0
+tap SAVE
+wait 300
+expect prebank 2
+expect prefull 0
+tap SAVE
+wait 300
+expect prebank 3
+expect prefull 0
+tap SAVE
+wait 100
+
+# AND A TAP ON ONE OF THOSE SLOTS CHANGES NOTHING. Somebody else's bytes are
+# not a preset, and they are not a half-written one either: the bank never
+# gets as far as sv_unpack(), because the header refused it.
+tap HOME
+wait 60
+expect knob0 66
+tap SAVE
+wait 300
+expect prebank 0
+tapkey b0
+wait 400
+expect preloads 0
+expect prewrites 0
+expect knob0 66
+tap HOME
+wait 60
+
+# ---- AND THE PLAYER CAN STILL SAVE OVER IT -------------------------------
+# "Empty" has to mean usable and not stuck: a bank holding another firmware's
+# data takes a preset, and reads back as one slot full. This is what a
+# stranger's first save does.
+turn K1 -8
+wait 200
+expect knob0 50
+tap SAVE
+wait 300
+expect prebank 0
+key b2 down
+wait 1400
+key b2 up
+wait 400
+expect prewrites 1
+expect prefails 0
+expect prefull 1
+expect prebits 4
+expect prebankver 20
+
+# move DECAY away, and the preset brings it back - so what was written over
+# the foreign bytes is a whole, readable record
+tap HOME
+wait 60
+turn K1 +20
+wait 200
+expect knob0 90
+tap SAVE
+wait 300
+tapkey b2
+wait 400
+expect preloads 1
+expect knob0 50
+
+# and the other three banks are untouched by that save: bank 1 and bank 2
+# still hold another firmware's data and still read empty, bank 3 is blank
+tap SAVE
+wait 300
+expect prebank 1
+expect prefull 0
+tap SAVE
+wait 300
+expect prebank 2
+expect prefull 0
+tap SAVE
+wait 300
+expect prebank 3
+expect prefull 0
+
+# ---- IT SURVIVES A RESTART THE SAME WAY ----------------------------------
+# A fresh unit does not acquire presets by being switched on and off.
+reboot
+wait 2000
+tap SAVE
+wait 400
+expect prebank 0
+expect prefull 1
+tap SAVE
+wait 300
+expect prefull 0
+tap SAVE
+wait 300
+expect prefull 0
+tap SAVE
+wait 300
+expect prefull 0

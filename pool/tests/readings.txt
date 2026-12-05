@@ -1,0 +1,141 @@
+# THE THREE READINGS THAT SAY WHY THE SEQUENCE STOPPED.
+#
+# WHAT WAS ASKED FOR, after an earlier release did not fix the stall: the real
+# numbers on the readings page - whole render_block time, timer ISR worst gap,
+# MIDI overflow count. They are plat_half_us, plat_tick_gap_us and
+# plat_midi_lost, and they exist because BLK - the app's own measurement -
+# times app_render and NOTHING ELSE, so it read 93.6 to 96.6 % of the half and
+# nothing at all about the span that has the deadline. At BLK 2,802 there are
+# 100 us of the 2,902 us half left for the USB audio work, and what that work
+# cost was never measured. The next hardware test measures the window instead
+# of us inferring it from a sequence that stopped.
+#
+# No inline comments: the script reader takes them as arguments.
+#
+# WHAT THIS CANNOT TEST, said plainly. There is no USB audio and no USB ring
+# and no timer interrupt on the Mac, so the host cannot PRODUCE a stall; the
+# "meas" command sets the three numbers and this file proves they are carried,
+# cleared and fitted. The latch itself is C and is tested in C -
+# base/bsp/tests/usb_host_test.c, test_midi_in_latch - and the page's row
+# arithmetic is a compile-time assertion in draw_load, because no script can
+# see where a row is drawn.
+#
+# ---- ONE: THE READINGS ARRIVE ----------------------------------------
+# "listen" first, because app_say only reaches the screen reader when the
+# announce channel is on - so "said PEAKS" below would pass for the wrong
+# reason without it, and fail for the wrong reason with the fault put back.
+wait 400
+listen
+wait 120
+tap GLO
+wait 300
+tap GLO
+wait 300
+expect pageview 7
+expect listpage 1
+meas 9999 4321 7
+wait 120
+expect halfus 9999
+expect tickgap 4321
+expect midilost 7
+
+# ---- TWO: EDIT CLEARS THE TWO PEAKS AND NOT THE COUNT ----------------
+# The peaks are peaks: the player clears them to watch for the next one.
+# The MIDI count is since boot and must survive, because "it happened once,
+# half an hour ago" is the only thing a count of broken streams can usefully
+# say. plat.h holds that rule and plat_peaks_clear leaves the count alone.
+#
+# halfus is asserted as a BOUND and not as 0, because the host goes on
+# measuring its own render after the clear - a few microseconds, where 9999
+# was the figure set. tickgap has nothing behind it on a host and is 0.
+tap EDIT
+wait 300
+said PEAKS cleared
+expect halfus <1000
+expect tickgap 0
+expect midilost 7
+
+# ---- THREE: SET AGAIN, SO THE CLEAR IS NOT A ONE-WAY DOOR ------------
+meas 3457 310 7
+wait 120
+expect halfus 3457
+expect tickgap 310
+expect midilost 7
+
+# ---- FOUR: THE ANNOUNCE LINE CARRIES ALL THREE AND STILL FITS --------
+# The announce channel is 240 characters and a longer SAY is cut AT A WORD,
+# so a line that overran would lose its LAST fields silently - which is
+# exactly what happened to the knobs line once, and to the names line once
+# before that. readingsfit is the real assertion; the two bounds either side
+# are what catch a field that was DROPPED rather than added.
+#
+# MEASURED: 184 before these three were added, 206 at boot after, 211 here with
+# HALF 3457 TGAP 310 MLOST 7 set, and 217 with the counters up.
+#
+# The lower bound is 205 and it is DELIBERATELY TIGHT, because 211 less the
+# shortest of the three fields - " MLOST 7", eight characters - is 203. At
+# 200 it was loose enough that taking HALF off the line still passed, which
+# was found by taking HALF off the line. It is still only a LENGTH, so it
+# catches a field removed and not a field misspelt; what proves the three
+# are plumbed at all is the halfus / tickgap / midilost block above.
+expect readingsfit 1
+expect readingslen >205
+expect readingslen <220
+
+# ---- FIVE: THE WIDEST CASE THE FIELD CAN PRODUCE ---------------------
+# Five digits of tick gap is a 10 kHz tick that did not run for 100 ms, and
+# four of MLOST is a ring that filled four thousand times. Neither is
+# plausible, which is the point: the line has to fit the implausible case,
+# because what it does when it does not fit is lose the end of itself.
+meas 99999 99999 9999
+wait 120
+expect readingsfit 1
+expect readingslen <240
+meas 0 0 0
+wait 120
+
+# ---- SIX: A READING THAT CHANGES REFRESHES THE PAGE ------------------
+# A redraw on this panel is four dials and two blits, so the app asks for one
+# only when a number it SHOWS has really changed - meas_sample's own test.
+# A reading added to the page and not to that test sits still on the screen,
+# and it would have LOOKED right, because LOAD and PART change constantly on
+# a playing unit and drag the whole page with them. It is the idle unit -
+# somebody watching the row to see whether the window has closed - where it
+# would have lied. Caught by taking the three readings out of meas_sample
+# again: 12 blits instead of 16 over the same script.
+#
+# A BLIT COUNT CANNOT ASSERT THIS, and finding that out is the useful part.
+# The redraw is COALESCED: LOAD comes off the host's own render time and moves
+# four times a second, asking for the same single redraw this row would ask
+# for, so the blits are the same either way. Measured, with the fault put back
+# and without it: 8 blits over three changes BOTH TIMES. The first bound I
+# wrote was "blits >0" and it passed with the fault in - a check that could
+# not reach the fault it was written for.
+#
+# So what is asserted is the REQUEST, counted where it is made: readingbumps
+# is the number of times one of the three differed from what the screen was
+# last given. With the fault in it stays 0.
+meas 1234 777 1
+wait 400
+meas 2345 888 2
+wait 400
+expect readingbumps >1
+
+# AND THE PAGE MUST NOT REDRAW CONSTANTLY, which is the risk three more rows
+# by giving the page three more reasons to. A redraw is four dials and two
+# blits and meas_sample gates it to four a second, so one second of standing
+# still may cost at most about eight blits. Nothing is changed here on purpose.
+blitreset
+wait 1000
+expect blits <14
+
+# ---- SEVEN: AND THE PAGE IS STILL THE PAGE ---------------------------
+# The seventh row moved every row below it. The one thing on this page a
+# script can read back is the word EDIT at the top right, which replaced
+# an earlier SAVE; it must still be there.
+expect peakword EDIT
+expect pageview 7
+expect listpage 1
+tap GLO
+wait 200
+expect pageview 0

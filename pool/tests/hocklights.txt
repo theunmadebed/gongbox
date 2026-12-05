@@ -1,0 +1,96 @@
+# THE BLACK-KEY LIGHTS ON THE FOUR HOCKET PAGES SHOW THAT HOCKET'S TYPE.
+#
+# The owner, 5 December 2026, on the published 1.9: the lit key on the
+# hocket page shows whichever key was last chosen for HUMAN on the main
+# page, it is lit
+# even when the hocket is Off, and picking a hocket type does not move it.
+#
+# WHAT GOES WRONG. lights() asks page_key_opts() what list the page offers
+# and, when a page offers none, falls through to its last branch - HUMAN
+# drawn as a bar, every key up to the setting dim and the setting bright.
+# page_key_opts() has cases for the reverb page, three sequencer pages and
+# the presets page, and NO case for PG_HOCK or PG_HOCK2. So all four hocket
+# pages get the HUMAN bar.
+#
+# THE MODE ITSELF IS FINE and that is what made this hard to see: the panel
+# copy, push(), the engine and the SCREEN's tine all follow the key. Only the
+# light is wrong. keyopts and keycur are fed by page_key_opts() itself, so
+# they say it too - 0 and -1 on a page that offers eleven.
+#
+# IT IS NOT 1.9's. No release has ever had a hocket case here; the hocket
+# page gained black-key mode picking in 9b20289 (round 1.23), which predates
+# Gongbox 1.0.
+#
+# HUMAN IS SET TO SOMETHING ELSE FIRST, on purpose. At its power-up value the
+# HUMAN bar and a correct Off light would both be the first key, and the
+# fault would hide behind a green run.
+
+wait 1600
+expect pageview 0
+
+# HUMAN to the sixth black key on the MAIN page
+tapkey b5
+wait 200
+expect human 5
+
+# ---- HOCKET A, FIRST PAGE -------------------------------------------
+tap ARP
+wait 200
+expect pageview 2
+expect listpage 0
+expect hockmode 0
+
+# eleven types on eleven keys, and Off is one of them
+expect keyopts 11
+# Off is the current one, so the FIRST key is the lit one - not HUMAN's sixth
+expect keycur 0
+leds
+
+# pick Step up: the light must move with it
+tapkey b5
+wait 200
+expect hockmode 5
+expect keycur 5
+leds
+
+# ---- HOCKET A, ANSWER PAGE: the same list, the same lit key ----------
+tap ARP
+wait 200
+expect listpage 1
+expect keyopts 11
+expect keycur 5
+leds
+
+# ---- HOCKET B, FIRST PAGE: its OWN type, not Hocket A's --------------
+tap ARP
+wait 200
+expect pageview 8
+expect listpage 0
+expect hock2mode 0
+expect keyopts 11
+expect keycur 0
+leds
+
+tapkey b3
+wait 200
+expect hock2mode 3
+expect keycur 3
+# and Hocket A has not moved with it
+expect hockmode 5
+leds
+
+# ---- HOCKET B, ANSWER PAGE ------------------------------------------
+tap ARP
+wait 200
+expect listpage 1
+expect keyopts 11
+expect keycur 3
+leds
+
+# ---- and the main page still draws HUMAN as its bar ------------------
+tap HOME
+wait 200
+expect pageview 0
+expect human 5
+expect keyopts 0
+leds

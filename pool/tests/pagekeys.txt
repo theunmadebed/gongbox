@@ -1,0 +1,117 @@
+# EVERY PAGE WHOSE BLACK KEYS PICK SOMETHING LIGHTS THE
+# KEYS THAT HAVE AN OPTION.
+#
+# THE FAULT AS REPORTED: on the reverb page the black keys did not light, so
+# nothing showed that they pick the program. The rule that came out of it:
+# every page whose black keys pick something lights the keys that have an
+# option.
+#
+# THREE PAGES DO IT and none of them lit anything: the reverb page (the
+# program), the Sequence page (TRANSPOSE) and the Sequence page's second page
+# (the direction). lights() only knew about the HELD lists, so on all three it
+# drew the HUMAN bar - a control that is not even connected there, because the
+# key handler's page branches take precedence over HUMAN.
+#
+# WHAT THIS PROVES. page_key_opts() is the one function that says which keys
+# have an option, and lights() draws exactly those. This script holds that
+# function to what the keys ACTUALLY DO: for each page, every key it claims
+# has an option must change the setting, and every key past that count must
+# change nothing. Lighting that disagreed with picking would fail here.
+
+wait 600
+
+# ---- THE REVERB PAGE: the programs on eleven black keys ---------------
+tap FX
+wait 60
+expect listpage 0
+# FIVE of the eleven had an option - Off, Ambience,
+# Room, Plate, Hall - and the current one is Off, which is where it powers
+# up. Nonlin and Reverse are removed, and Reverse's 35,328 B of window
+# buffers went back to the pool with them.
+# NOW SIX. Echo joins the end, so one more key lights and five
+# are dark where six were.
+expect keyopts 6
+expect keycur 0
+# each of the six picks its own program, so lit means live
+tapkey b1
+wait 60
+expect revprog 1
+expect keycur 1
+tapkey b4
+wait 60
+expect revprog 4
+expect keycur 4
+# and b5 is Echo, which is where "the FX page's black keys
+# after the existing ones" puts it
+tapkey b5
+wait 60
+expect revprog 5
+expect keycur 5
+# AND THE FIVE PAST ECHO DO NOTHING, which is why they are dark
+tapkey b6
+wait 60
+expect revprog 5
+tapkey b10
+wait 60
+expect revprog 5
+# back to Off so the rest of the script starts clean
+tapkey b0
+wait 60
+expect revprog 0
+tap HOME
+wait 60
+
+# ---- THE SEQUENCE PAGE: TRANSPOSE on all eleven -----------------------
+tap SEQ
+wait 60
+expect listpage 0
+# all eleven have an option, and the middle one is home
+expect keyopts 11
+expect keycur 5
+tapkey b0
+wait 60
+expect keycur 0
+tapkey b10
+wait 60
+expect keycur 10
+tapkey b5
+wait 60
+expect keycur 5
+
+# ---- ITS SECOND PAGE: NINE directions, and TWO dark keys --------------
+# THE RULE: direction types on the black keys, nine lit and
+# named, two dark.
+tap SEQ
+wait 60
+expect listpage 1
+expect keyopts 9
+expect keycur 0
+tapkey b2
+wait 60
+expect seqdir 2
+expect keycur 2
+# every one of the nine picks its own, so lit means live
+tapkey b5
+wait 60
+expect seqdir 5
+expect keycur 5
+tapkey b8
+wait 60
+expect seqdir 8
+expect keycur 8
+# and the TWO past Random do nothing, which is why they are dark
+tapkey b9
+wait 60
+expect seqdir 8
+tapkey b10
+wait 60
+expect seqdir 8
+tapkey b0
+wait 60
+expect seqdir 0
+tap HOME
+wait 60
+
+# ---- AND THE MAIN PAGE DOES NOT PICK WITH THEM, so HUMAN keeps the keys
+expect keyopts 0
+expect keycur -1

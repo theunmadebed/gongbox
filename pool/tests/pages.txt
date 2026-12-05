@@ -1,0 +1,611 @@
+# The fourth page on a tap of FX, the clear gesture,
+# and what the Sequence screen's number is.
+
+wait 600
+expect pageview 0
+# ---- THE TWO ANNOUNCE LINES, MEASURED --------------------------------
+# The names have a line of their own, separate from the readings,
+# and base/'s 240 is untouched. The point of measuring rather than
+# estimating is that line 1 is the one that overflows: with the names on it
+# it reached about 400 and lost everything past 238, which is how the voice
+# came to be unreadable over USB on 25 Nov.
+expect namesfit 1
+# BOUNDS AND NOT A NUMBER: the names line starts with
+# the build stamp, and the stamp carries the image's NAME - which build.sh
+# is given, and which is "unnamed" for a host build. An exact length here
+# would therefore be a length for one image and a failure for every other.
+# The bounds still catch the line growing or collapsing, and the widest
+# case is measured at the foot of this file, which is the assertion that
+# actually matters.
+expect nameslen >120
+expect nameslen <200
+# ---- AND THE FOURTH LINE ---------------------------------------------
+# The readings line used to carry the four Main knobs, HUMAN, OCTAVE and
+# WIDTH on the end of it, and it measured 236 of the 240 AT BOOT - with
+# every counter at zero. DROP, STEAL, RESTACK, HOLD and ANS all grow
+# without bound until a restart, so once the unit had been played hard the
+# line hit the cap and OCTAVE and WIDTH fell off the end. On 27 November
+# that stopped a load-test run where the setting had taken perfectly well.
+#
+# The knobs have a line of their own now, op 3, and these are the
+# assertions that keep it that way: the readings must FIT, not merely be a
+# particular length, and the heavy case at the foot of this file is where
+# that is tested with the counters up.
+expect readingsfit 1
+expect knobsfit 1
+# REV <program>/<cost> was added to the line, about 14 characters, so
+# the bound moves from 180 to 200. It is still a BOUND and not a number: the
+# point is that the line fits inside 240 with the counters up, which
+# readingsfit above is what really asserts.
+#
+# HALF, TGAP and MLOST were added - the whole render half's peak, the
+# input tick's worst gap and the times the MIDI input ring filled - which is
+# 22 characters at boot and about 27 with real numbers in them, so the bound
+# moves from 200 to 220. MEASURED at boot: 184 before, 206 after. The heavy
+# case at the foot of this file is the one that matters and it is unchanged:
+# readingsfit, with the counters up.
+expect readingslen <220
+expect knobslen >40
+expect knobslen <140
+# ---- AND THE THIRD LINE ----------------------------------------------
+# The image's name and commit go on the Load page
+# and over USB. Putting the stamp on the names line took its WIDEST case
+# to 239 of the 240 - it fitted by one character, which is not a margin -
+# so the six settings that are numbers moved to a line of their own, op 2,
+# and the stamp went with them. Its length is not a fixed number here
+# because it carries the image's name, which build.sh is given.
+expect settsfit 1
+expect settslen >40
+# AND INSIDE ITS OWN BUFFER, which is the smaller of the two
+# limits and the one nothing checked. say_cat() truncates at the cap, so a
+# line that outgrew its buffer would lose its LAST fields silently - which is
+# exactly what happened to the readings line's OCTAVE and WIDTH against the
+# 240. It is 111 at boot and its counters grow without bound,
+# so the margin is what is asserted and not the number.
+#
+# THIS ASSERTION DID ITS JOB AND THE BUFFER GREW BECAUSE OF IT.
+# Fault 1's three counters took the line to 158 of the 160-byte buffer - two
+# characters from losing GONE without a word, which is the "GE" fault one
+# buffer along. build_setts() writes into char[256] now, so the binding limit
+# is the announce cap of 240 that settsfit holds, and this margin moves with
+# the buffer rather than guarding a size that no longer exists.
+expect settslen <200
+
+# the readings line is 4 under the 240 at boot and grows with the
+# counters, so it still cuts under load - and the rule here is to
+# leave the platform's limit alone. The READINGS proper
+# are about 171 of those 236, so they fit at any load.
+
+# ---- THE FOUR PAGE TAPS. Each is a tap and does nothing else. --------
+tap SEQ
+wait 50
+expect pageview 1
+tap ARP
+wait 50
+expect pageview 2
+# FX IS ONE PAGE AND IT IS THE REVERB. Its second page
+# was the LOAD readings, which moved to the Global list's second
+# page - PG_LOAD is still the page number, and what it draws is the reverb.
+tap FX
+wait 50
+expect pageview 3
+tap HOME
+wait 50
+expect pageview 0
+
+# ---- A LIST IS A PAGE NOW, and it is where the tap leaves you -------
+# SEL, ENV, LFO and GLO are taps that open a list page
+# and STAY on it; HOME is the way back. This section used to prove
+# the OPPOSITE - that a held list left the page underneath alone - and that is
+# why it is rewritten rather than extended.
+tap FX
+wait 50
+expect pageview 3
+tap SEL
+wait 50
+expect pageview 4
+expect page 1
+# THE KEY IS NOT THE VOICE'S NUMBER. Eleven voices in
+# the instrument's order - Celesta, Gong, Tine, Bell ... - and a saved record
+# the STORED number, which never changes. So key 2 is the Tine, stored 2, and
+# key 1 is the Gong, stored 0.
+tapkey b2
+wait 50
+expect voice 2
+# nothing is released and nothing closes: the page is still the sound list
+expect pageview 4
+expect page 1
+# key 1 is the GONG, stored number 0
+tapkey b1
+wait 50
+expect voice 0
+# and back to the Celesta, which is key 0 and where it boots
+tapkey b0
+wait 50
+expect voice 1
+tap HOME
+wait 50
+expect pageview 0
+expect page 0
+
+# ---- REC IS A TAP, AND ONLY ON SEQ ----------------------------------
+#
+# This replaces an earlier block, which proved the opposite: REC used to
+# OPEN the Sequence page from anywhere and record for as long as it was
+# held, which made it a page button in all but name.
+#
+# On any other page, tapping or holding REC records nothing, changes
+# nothing and does not change page. It shows one line for about a second:
+# GO TO SEQ TO RECORD.
+listen
+wait 60
+tap HOME
+wait 120
+expect pageview 0
+expect seqlen 0
+tap REC
+wait 120
+said GO TO SEQ TO RECORD
+# AND THE LINE AS DRAWN, which is the assertion
+# that was missing. `said` reads the announce log - a different path - so it
+# had the text in full while the screen showed "GE": the second argument of
+# the app_say beside it was 26 characters into a 24-byte slot and the three
+# that did not fit landed in the flash buffer. flashline reads the buffer
+# draw_flash() draws, and saycut counts any line that had to be cut.
+expect flashline GO_TO_SEQ_TO_RECORD
+expect saycut 0
+expect pageview 0
+expect recording 0
+expect seqlen 0
+# and HOLDING it is the same as tapping it, which is the point
+press REC
+wait 500
+expect pageview 0
+expect recording 0
+release REC
+wait 120
+expect pageview 0
+expect recording 0
+
+# ---- ON THE SEQUENCE PAGE: TAP TO START, TAP AGAIN TO LOCK ----------
+tap SEQ
+wait 120
+expect pageview 1
+expect listpage 0
+# the copy, read where the screen reads it: one source, so the words and the
+# state cannot go out of step the way the Load page's button word once did
+expect seqhint TAP_REC_TO_RECORD
+expect seqhint2 none
+tap REC
+wait 120
+expect recording 1
+expect pageview 1
+expect seqhint BLACK_KEY_=_REST
+expect seqhint2 REC_OR_PLAY_TO_FINISH
+tapkey w0
+tapkey w2
+tapkey w4
+tapkey w6
+wait 50
+expect seqlen 4
+tap REC
+wait 120
+expect recording 0
+expect playing 0
+expect seqlen 4
+
+# ---- AND TAP PLAY INSTEAD TO LOCK IT AND START ----------------------
+# "Tap REC again to lock the pattern and stay stopped. Tap PLAY to lock it
+# and start playing." So PLAY out of a recording never stops: it finishes.
+tap REC
+wait 120
+expect recording 1
+tapkey w1
+tapkey w3
+tapkey w5
+wait 50
+expect seqlen 3
+tap PLAY
+wait 120
+expect recording 0
+expect playing 1
+expect seqlen 3
+expect seqhint BLACK_KEYS_TRANSPOSE
+expect seqhint2 none
+
+# ---- TAPPING REC WHILE IT PLAYS NOW STARTS ADDING -------------------
+# IT USED TO STOP THE SEQUENCE AND ARM A RECORDING, and from 1.8 it does not:
+# the sequence keeps playing and notes played go INTO it. A new sequence from
+# playing is PLAY to stop, then REC - which is what the block after this one
+# does, and why it has a PLAY in it that it did not need before.
+#
+# ADDING IS A THIRD STATE and not either of the other two: playing 1,
+# recording 0, adding 1. The black keys go on transposing, which is why it
+# could not be seq_recording() - the recorder turns them into rests.
+tap REC
+wait 120
+expect playing 1
+expect recording 0
+expect seqadding 1
+expect seqword ADD
+expect seqhint PLAYED_NOTES_GO_IN
+expect seqhint2 HOLD_REC_TO_UNDO
+# and starting to add replaces NOTHING on its own - the three steps are
+# still there, which is the rule that makes a stray tap safe
+expect seqlen 3
+# a second tap stops adding and the sequence plays on
+tap REC
+wait 120
+expect playing 1
+expect recording 0
+expect seqadding 0
+expect seqword PLAY
+expect seqlen 3
+
+# ---- AND RECORDING OVER IT IS HOW A PATTERN IS REPLACED --------------
+# PLAY to stop, THEN REC: arming REC and playing one key in leaves a one-step
+# pattern, and the three steps above are gone.
+tap PLAY
+wait 50
+expect playing 0
+tap REC
+wait 50
+expect recording 1
+tapkey w9
+wait 50
+tap REC
+wait 50
+expect seqlen 1
+expect recording 0
+
+# a bare REC tap arms and changes nothing: the pattern is still there
+tap REC
+wait 80
+expect seqlen 1
+# PLAY on its own still starts and stops, and keeps the pattern
+tap PLAY
+wait 50
+expect playing 1
+expect seqlen 1
+tap PLAY
+wait 50
+expect playing 0
+expect seqlen 1
+
+# ---- THE SEQUENCE OCTAVE MOVED UNDER A RUNNING PATTERN ---------------
+# It is not a clock input - it is the frequency multiplier a step is struck
+# with - so there is no grid for it to leave behind. What is checked here is
+# that moving it changes the octave and nothing else: the pattern keeps its
+# length and keeps running. ref/gb_seq.c's own clock, and the three inputs
+# that DO move the grid, are tools/seq_check.py's.
+tap PLAY
+wait 50
+expect playing 1
+# The Sequence page has TWO pages, so a tap of SEQ
+# from the Sequence page goes to page 2 - where K4 does nothing. HOME first,
+# so this lands on page 1 whatever page it was on.
+tap HOME
+wait 50
+tap SEQ
+wait 50
+expect listpage 0
+turn K4 2
+wait 100
+expect seqoct 2
+expect playing 1
+expect seqlen 1
+turn K4 -5
+wait 100
+expect seqoct -3
+expect playing 1
+expect seqlen 1
+tap PLAY
+wait 50
+expect playing 0
+
+# ---- THE NAMES LINE AT ITS WIDEST -----------------------------------
+# Not the boot value, which is what was measured until now: the longest
+# entry of every table it reads, set one at a time, so that "it fits"
+# is a measurement of the worst case and not of the easy one. Celesta,
+# Leaning sine, Shuffle, 1 bar, Octave down, 1 1/2 steps, Amber
+# and the Sequence page are each the longest of their own list.
+# THE LONGEST NAME ON THIS LINE IS A VOICE. SHAPE has
+# left the names line with the snapshots, so the widest case is no longer
+# "Celesta" plus "Soft fold" - it is the longest VOICE name on its own, and
+# and the longest voice name is "Xylophone" - nine characters
+# - which replaced the Vibraphone at the same stored number and so sits on the
+# same key 4 of the key order (Celesta, Gong, Tine, Log, Xylophone, ...).
+tap SEL
+wait 60
+tapkey b4
+wait 60
+tap HOME
+wait 60
+expect voice 4
+tap LFO
+wait 60
+tapkey b2
+wait 60
+tap HOME
+wait 60
+expect layout 2
+tap GLO
+wait 60
+tapkey b5
+wait 60
+tap HOME
+wait 60
+expect way 0
+# THE WIDEST RATE NAME IS "1/16". The knob reaches
+# 1/4, 1/8 and 1/16 only - "1 bar", "1/2" and the three dotted values are off
+# it - so this cannot drive the line to "1 bar" any more and does not try.
+# 1/16 is the power-on, so ten detents down and nine back up is the long way
+# round to where it started, and it checks the clamp on the way.
+tap SEQ
+wait 60
+turn K3 -10
+wait 300
+expect rate 3
+turn K3 +10
+wait 300
+expect rate 7
+tap ARP
+wait 60
+tapkey b10
+wait 60
+expect hockmode 10
+# The power-on DELAY is "2 steps" (3) for Hocket 1, so
+# "1 1/2 steps" - the longest name on the list and what this measurement
+# wants - is ONE detent down and no longer two up.
+turn K2 -1
+wait 300
+expect hockdelay 2
+tap SEQ
+wait 120
+expect pageview 1
+expect namesfit 1
+expect settsfit 1
+
+
+
+# ---- THE SCALE LIST: FIVE PAGES OF ELEVEN, STEPPED BY ITS OWN BUTTON -
+# Two things are kept apart
+# here and the test is written to tell them apart: the STORED scale number,
+# which is what a saved record holds and what `tuning` reports, and the PAGE
+# and black key it is drawn on, which is only a view. Picking the FIRST key of
+# the SECOND page must give stored scale 5, not scale 0 - if those two were
+# ever conflated, this is the line that would catch it.
+tap HOME
+wait 60
+expect tuning 0
+tap ENV
+wait 60
+expect pageview 5
+expect page 2
+expect listpages 6
+# it ALWAYS opens on page one, whatever scale is chosen
+expect listpage 0
+# the title and the hint fit across the 240-wide screen, and so does the row
+# under it that carries the category and the chosen scale
+expect hdrw <220
+expect hdrw >60
+expect hdr2w <220
+# EVERY ONE OF THE 55 NAMES FITS ITS TINE. draw_menu() builds a tine as 60 plus
+# the name's width and caps the bar at 118, but not the text - a longer name
+# would simply run off the top of the screen. 58 is the limit; this is the
+# measurement, so a name added later cannot quietly overflow.
+# "Hamsadhvani" is now the widest at 57 of the 58 available - "Hamsadhwani"
+# with a w measured 59 and would have run off the top of its tine, which is
+# why the spelling with a v is the one on the instrument.
+expect tinemax <59
+# TAPPING IT AGAIN STEPS TO THE NEXT PAGE
+tap ENV
+wait 60
+expect listpage 1
+expect pageview 5
+# pick the first key of the Indian page: stored scale 5, not 0
+tapkey b0
+wait 60
+expect tuning 5
+# EVERY KEY ON EVERY PAGE HAS A SCALE. The scale list fills
+# all 55 slots exactly, so the empty-slot path is no longer reachable from the
+# panel - dev_tun_at() still guards it, for the day a twelfth slot or a sixth
+# page exists, and tools/stretch_check.py is what holds the map itself.
+#
+# What IS worth naming here are the LATE keys of a page. A page map could put
+# the wrong scale on key 9 or key 10 and nothing else would notice, so those
+# two are written down: they are the tenth and eleventh Indian scales.
+# key 7 of the Indian page is Hamsadhvani, stored 55, which took Bhimpalasi's
+# place on 26 November - Bhimpalasi keeps stored number 21 and is on no page
+tapkey b6
+wait 60
+expect tuning 55
+tapkey b9
+wait 60
+expect tuning 24
+tapkey b10
+wait 60
+expect tuning 25
+# back to Yaman, then on through the pages
+tapkey b0
+wait 60
+expect tuning 5
+tap ENV
+wait 60
+expect listpage 2
+tap ENV
+wait 60
+expect listpage 3
+tap ENV
+wait 60
+expect listpage 4
+# the first key of the fifth page is the first African scale, and picking it
+# proves a page this far along the map still lands where it should
+tapkey b0
+wait 60
+expect tuning 44
+# ON TO MIX, the sixth page, which since 26 November is the last
+tap ENV
+wait 60
+expect listpage 5
+# AND A TAP ON THE LAST PAGE GOES BACK TO MAIN
+tap ENV
+wait 60
+expect pageview 0
+expect page 0
+# reopening starts at page one again, even though scale 44 is on page five
+tap ENV
+wait 60
+expect listpage 0
+expect tuning 44
+tap HOME
+wait 60
+expect pageview 0
+
+# ---- A ONE-PAGE LIST OPENS ON ONE TAP AND CLOSES ON THE NEXT ---------
+# The same three-line rule, not a special case. SOUND has a
+# SECOND page - the voices, then the wave shapes - so it takes three taps to
+# get back to Main, and that is the rule working rather than an exception.
+tap SEL
+wait 60
+expect pageview 4
+expect page 1
+expect listpages 2
+expect listpage 0
+tap SEL
+wait 60
+expect pageview 4
+expect listpage 1
+tap SEL
+wait 60
+expect pageview 0
+expect page 0
+# AND THE LAYOUTS AND THE GLOBAL SETTINGS HAVE TWO PAGES EACH,
+# so they take three taps to get back to Main exactly as SOUND does -
+# the rule working again rather than an exception. LAYOUT has fifteen entries
+# (Descend, Sixths, Sevenths and Mirror were appended; Split was
+# dropped as a duplicate of Ladder) and eleven fit on a page. GLOBAL's second
+# page is the LOAD readings, which moved off the FX button.
+tap LFO
+wait 60
+expect pageview 6
+expect listpages 2
+expect listpage 0
+tap LFO
+wait 60
+expect pageview 6
+expect listpage 1
+tap LFO
+wait 60
+expect pageview 0
+tap GLO
+wait 60
+expect pageview 7
+expect listpages 2
+expect listpage 0
+tap GLO
+wait 60
+expect pageview 7
+expect listpage 1
+tap GLO
+wait 60
+expect pageview 0
+
+# ---- OCT HAS ONE JOB, AND THE LISTS ARE NOT IT -----------------------
+# OCT moves the keys you play and
+# nothing else, on every page including this one. tools/oct_check.py proves
+# the same thing in pitch.
+tap ENV
+wait 60
+expect listpage 0
+expect oct 0
+tap OCT+
+wait 60
+expect oct 1
+expect listpage 0
+expect pageview 5
+tap OCT+
+wait 60
+expect oct 2
+expect listpage 0
+tap OCT-
+wait 60
+expect oct 1
+tap HOME
+wait 60
+expect oct 1
+
+# ---- A SCALE PICKED ON A LIST PAGE IS STILL SAVED --------------------
+# The list used to block a save: sv_quiet() asked for no menu, which while
+# lists were HELD was already covered by "no button is down". Now that a list
+# is a page that stays, that same clause would have meant a scale picked here
+# was never written to flash until the player wandered back to Main - pick a
+# scale, power off, scale lost. Nothing is touched and nothing is ringing, so
+# the save must come.
+tap ENV
+wait 60
+tap ENV
+wait 60
+expect listpage 1
+tapkey b1
+wait 60
+expect tuning 6
+# settle is 2 s and the gap between writes is 30 s, so give it room. The point
+# of the assertion is not the timing: it is that the save lands WHILE THE LIST
+# PAGE IS STILL UP, which is what sv_quiet() used to forbid.
+wait 40000
+expect saveowed 0
+expect pageview 5
+expect page 2
+
+# ---- THE ANNOUNCE LINES WITH THE COUNTERS UP ------------------------
+# This is the case that broke on the unit and could not have been caught
+# at boot: play hard enough that DROP, STEAL, RESTACK and ANS are all
+# several digits, then ask whether the lines still fit. Before the knobs
+# moved off it, the readings line failed this.
+tap HOME
+wait 50
+tap ARP
+wait 50
+tapkey b1
+wait 60
+tap HOME
+wait 50
+# REC is a tap and only works on the Sequence page
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 40
+tapkey w2
+wait 40
+tapkey w4
+wait 40
+tapkey w6
+wait 40
+tapkey w8
+wait 40
+tapkey w10
+wait 40
+tap REC
+wait 100
+tap PLAY
+wait 12000
+tap PLAY
+wait 200
+expect readingsfit 1
+expect knobsfit 1
+# and the fields that used to fall off are still readable.
+#
+# THE BOUND MOVED FROM 220 TO 230 IN 1.8, and not because the line grew: no
+# field was added to it. The TEST grew. Tapping REC while the sequence plays
+# used to stop it, and from 1.8 it starts adding and the sequence runs on -
+# so the section above plays for longer, and ANS and RESTACK each reach three
+# digits where they reached two. MEASURED here: 217 before, 221 after.
+#
+# readingsfit above is still what really matters - it asserts the line fits
+# inside the announce channel's 240 - and this is the cross-check that says
+# how much room is left. At 221 of 240 that is 19 characters, which is the
+# tightest this line has ever been measured.
+expect readingslen <230

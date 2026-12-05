@@ -1,0 +1,316 @@
+# FOLLOWING AN OUTSIDE MIDI CLOCK.
+#
+# WHAT HAS TO HOLD: the sequence stays locked over ten minutes at 90, 120 and
+# 174 bpm; a tempo change is followed without a jump; swing at 0, 33 and 75
+# lands where it does on Internal; start, stop and continue behave as above; a
+# clock that stops arriving stops the sequence cleanly and shows WAITING FOR
+# CLOCK.
+#
+# THE SIMULATOR'S CLOCK IS INTEGER MILLISECONDS, which is worth saying before
+# a single number below is read. `clock N MS` sends N clocks MS apart, and MS
+# is a whole millisecond, so those three tempos are not exactly
+# reachable:
+#
+#     90 bpm  wants 27.78 ms   -> gap 28 gives  89 bpm
+#    120 bpm  wants 20.83 ms   -> gap 21 gives 119 bpm
+#    174 bpm  wants 14.37 ms   -> gap 14 gives 178 bpm
+#
+# THAT DOES NOT WEAKEN THE TEST. What is under test is that the sequencer
+# follows WHATEVER arrives and holds phase with it; the exact tempo of the
+# sender is the sender's business. Each case asserts the followed tempo AND
+# the phase error, and the phase error is the one that matters.
+#
+# SWING IS NOT TESTED HERE. It cannot be: this file can read where the
+# sequencer IS, not where each step landed to the pulse. tools/seq_check.py
+# does it properly and exactly - it drives the engine directly and compares
+# the pulse every step fires on, internal against external, which is a
+# bit-level answer where this would be a guess.
+
+listen
+wait 400
+
+# ---- IT POWERS UP ON INTERNAL ---------------------------------------
+expect clkext 0
+expect clklocked 0
+expect rate 7
+
+# ---- THE TWO KEYS, named and lit ------------------------------------
+# Keys 3 and 4 of Global page 1 - a BK_GROUP of their own, so they are drawn
+# apart from the tuning pair and the colourways. tinefits covers their width.
+tap GLO
+wait 80
+expect listpage 0
+expect tinefits 1
+# black key 3 is raw key 8, black key 4 is raw key 10
+tapkey 10
+wait 150
+expect clkext 1
+said CLOCK EXTERNAL
+tapkey 8
+wait 150
+expect clkext 0
+said CLOCK INTERNAL
+
+# ---- THREE RATES, ON BOTH CLOCKS ------------------------------------
+# NO DOTTED RATES, ANYWHERE. RATE is 1/4, 1/8 and 1/16
+# always, on Clock int and Clock ext alike. The six-value list and the snap
+# back to a straight rate are gone.
+#
+# SO WHAT IS CHECKED IS THAT THE CLOCK SOURCE DOES NOT TOUCH THE RATE, which
+# is the thing that could regress: the list was dynamic for a few hours, and
+# a leftover would show up as the knob reaching a fourth position or as the
+# rate moving when the source changed.
+#
+# Internal: three positions, 1/4 at one end and 1/16 at the other.
+tap HOME
+tap SEQ
+wait 80
+turn K3 -20
+wait 120
+expect rate 3
+turn K3 -20
+wait 120
+expect rate 3
+turn K3 +1
+wait 120
+expect rate 5
+turn K3 +20
+wait 120
+expect rate 7
+turn K3 +20
+wait 120
+expect rate 7
+
+# External: THE SAME THREE, and nothing in between.
+tap GLO
+wait 80
+tapkey 10
+wait 120
+expect clkext 1
+tap HOME
+tap SEQ
+wait 80
+turn K3 -20
+wait 120
+expect rate 3
+turn K3 +1
+wait 120
+expect rate 5
+turn K3 +1
+wait 120
+expect rate 7
+turn K3 +1
+wait 120
+expect rate 7
+
+# AND SWITCHING THE SOURCE MOVES THE RATE NOT AT ALL, either way. It used to
+# snap on the way back to Internal; it must not any more.
+turn K3 -1
+wait 120
+expect rate 5
+tap GLO
+wait 80
+tapkey 8
+wait 150
+expect clkext 0
+expect rate 5
+tapkey 10
+wait 150
+expect clkext 1
+expect rate 5
+tapkey 8
+wait 150
+expect clkext 0
+expect rate 5
+
+# ---- THE TEMPO KNOB DOES NOTHING WHILE FOLLOWING --------------------
+tap HOME
+wait 80
+expect tempo 120
+turn SELECT +10
+wait 120
+expect tempo 130
+tap GLO
+wait 80
+tapkey 10
+wait 120
+tap HOME
+wait 80
+turn SELECT +10
+wait 150
+# unmoved, and it said why
+expect tempo 130
+said TEMPO IS THE OUTSIDE CLOCK'S
+
+# ---- PLAY WITH NO CLOCK ARRIVING ------------------------------------
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 50
+tapkey w4
+wait 50
+tapkey w7
+wait 50
+tapkey w9
+wait 50
+tap REC
+wait 300
+expect seqlen 4
+expect clklocked 0
+tap PLAY
+wait 150
+expect seqplaying 1
+said WAITING FOR CLOCK
+# and nothing has moved, because there is no clock to move it
+expect seqpulse 0
+
+# ---- LOCKED OVER TEN MINUTES, at the three tempos -------------------
+# The error is in PULSES, and one MIDI clock is 40 of them - so a bound of
+# 40 is "never as much as one clock out". It measures 0.
+clock 100 21
+wait 20
+expect clklocked 1
+expect clkbpm 119
+clock 28500 21
+expect clkbpm 119
+expect clkerr <40
+expect clkerr >-40
+expect seqplaying 1
+
+# ~89 bpm, ten minutes
+clock 100 28
+wait 20
+expect clkbpm 89
+clock 21300 28
+expect clkbpm 89
+expect clkerr <40
+expect clkerr >-40
+expect seqplaying 1
+
+# ~178 bpm, ten minutes
+clock 100 14
+wait 20
+expect clkbpm 178
+clock 42700 14
+expect clkbpm 178
+expect clkerr <40
+expect clkerr >-40
+expect seqplaying 1
+
+# ---- A TEMPO CHANGE IS FOLLOWED, WITHOUT A JUMP ---------------------
+# Straight from 178 to 89 - a factor of two, which is far more than a hand
+# on a tempo knob - and then back. The phase must stay inside a clock
+# throughout: the rate is what moves, never the pulse.
+clock 600 28
+expect clkbpm 89
+expect clkerr <40
+expect clkerr >-40
+clock 600 14
+expect clkbpm 178
+expect clkerr <40
+expect clkerr >-40
+clock 600 21
+expect clkbpm 119
+expect clkerr <40
+expect clkerr >-40
+expect seqplaying 1
+
+# ---- START, STOP, CONTINUE ------------------------------------------
+# STOP stops where it is.
+clk_msg stop
+wait 30
+expect seqplaying 0
+
+# CONTINUE resumes from there, and does NOT go to the top.
+clock 40 21
+wait 20
+clk_msg continue
+wait 30
+expect seqplaying 1
+expect seqpulse >100
+
+# START goes to the top.
+clk_msg start
+wait 30
+expect seqplaying 1
+clock 2 21
+wait 20
+expect seqpulse <200
+
+# ---- A CLOCK THAT STOPS ARRIVING ------------------------------------
+# A clock that is GONE stops the sequence cleanly and says so. It still does;
+# what changed later is how long "gone" takes to decide.
+#
+# THIS CASE USED TO WAIT 500 ms, against a flat 250 ms timeout. That timeout
+# was too short: while following a DAW over USB, a knob turn stopped the
+# sequence, because USB MIDI delivery pauses while a render holds usb_poll()
+# out and 250 ms is two and a half clocks at 25 bpm. It is a beat of clocks
+# now, with a floor of a second - at 119 bpm the floor decides, so 1,200 ms
+# of silence is past it and 700 is not. pool/tests/clockgap.txt is the file
+# that holds the new behaviour; this one holds the part that did not change.
+clock 200 21
+wait 20
+expect clklocked 1
+expect seqplaying 1
+wait 1200
+# THIS LINE USED TO ASSERT seqplaying 0 AND THAT WAS THE
+# BUG WRITTEN DOWN AS A REQUIREMENT. 1.4 called seq_pause() here, and because
+# play_on is set only by a START or a CONTINUE, bare clocks could never bring
+# the sequence back: on the unit, 240 of them left it stopped and one 0xFA
+# brought it back in half a second. The rule is to KEEP THE SEQUENCER
+# READY, so it carries on from where it was the moment clocks return.
+#
+# So the clock is given up and the SEQUENCER IS KEPT. clklocked 0 gates
+# seq_advance() off, so nothing sounds and nothing moves; the position is
+# kept, and the next usable interval picks it up. This is the same state the
+# unit is in on Clock ext BEFORE the first clock ever arrives - PLAY shown,
+# nothing advancing - so no new behaviour is invented here, a clock loss
+# simply lands in the state that already existed instead of in a pause.
+expect seqplaying 1
+expect clklocked 0
+said WAITING FOR CLOCK
+
+# ---- NOT KEPT ACROSS POWER-OFF --------------------------------------
+reboot
+wait 1000
+expect clkext 0
+expect clklocked 0
+
+# ---- AND NOT PART OF A PRESET ---------------------------------------
+# Saved while External, loaded while Internal: it must still be Internal.
+tap GLO
+wait 80
+tapkey 10
+wait 120
+expect clkext 1
+tap HOME
+wait 80
+tap SAVE
+wait 250
+key b0 down
+wait 1400
+key b0 up
+wait 300
+expect prewrites 1
+tap SAVE
+tap SAVE
+tap SAVE
+tap SAVE
+wait 150
+tap GLO
+wait 80
+tapkey 8
+wait 120
+expect clkext 0
+tap HOME
+wait 80
+tap SAVE
+wait 250
+tapkey b0
+wait 500
+expect preloads 1
+expect clkext 0

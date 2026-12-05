@@ -1,0 +1,117 @@
+# Gongbox the pool: the small machine's build settings (fm1-base's tools/build.py)
+name = "gongbox-pool"          # so the image on disk cannot be mistaken for the full app's
+id_prefix = "FM-1_19"          # the same package identity as the full app: it is the same instrument
+usb_manufacturer = "Gongbox"
+usb_product = "GONGBOX FM-1"
+o2 = ["pool_dev.c"]            # the engine: its own unit, while the UI stays at -Os
+# -O3 is last, so it wins over the -O2 build.py gives an o2 unit: on the old engine it cut
+# the hot partial loop from 50 issue slots a partial a sample to 33, because clang
+# specialises the loop per wave shape there and will not at -O2. The pool's loop is the
+# same shape. GB_POOL_N and GB_WLOG2 are in gen/gb_build.h, which build.sh writes, so a
+# ladder of budgets or table lengths is set in one place.
+o2_cflags = ["-DGB_SINGLE", "-DGB_FASTMATH",
+             "-DGB_SR=GBK(44117.647)", "-O3"]   # float, no libm, the chip's own rate
+include = ["gen"]              # build.sh writes gen/gb_build.h and gen/gb_bigfont.h there
+words = "words.tsv"
+usb_audio_in = true            # THE FM-1 IS AN AUDIO SOURCE ON THE COMPUTER AGAIN.
+usb_audio_out = false          # It is not an audio OUTPUT: a computer cannot play through it.
+# WHY IT WENT OFF AND WHY IT IS BACK. An earlier round turned both off to cure the clock
+# stall: following Live over USB, turning DECAY up stopped the sequence, and the
+# reasoning was starvation - usb_poll() is the only path for USB MIDI into the ring and
+# the timer ISR runs it only on a tick that finds fm1b_dbg.in_audio low, a flag
+# render_block holds for the whole 2,902 us DMA half. A half with no slack is a half in
+# which no tick lands outside a render.
+#
+# THAT WAS NOT THE FAULT. SYNC-FAULT-DIAGNOSIS.md read the counters off the unit under
+# the fault itself: POLL 3,105 us against a threshold of 1,000 MILLISECONDS, MLOST 0,
+# STALE 0, TGAP 275 us. Starvation would have needed a gap three hundred times the worst
+# this unit has ever had. The real fault was `now - clk.seen_ms` in app_frame(), an
+# unsigned subtraction over a stale `now`, wrapping to 4.29 billion when a clock arrived
+# later in the same frame; it is fixed in 1.5 and PROVED on the unit under a real
+# session of playing - WRONG 8, WINUS 29,752 us - with no drop.
+#
+# SO THERE IS NO SYNC REASON LEFT, and audio IN costs the less of the two halves.
+# uac_tap() is the input: the FM-1's own output copied out to the computer, per frame.
+# uac_play() is the output: the computer's audio resampled in with a float PLL, plus the
+# MASTER scaling pass. The expensive one is the output, and the output is the one that
+# is not wanted, so it stays off. usb.c forces FELUCCA_UAC_OUT to 0 when FELUCCA_UAC is
+# 0, so the pair is only separable this way round: in without out, never out without in.
+#
+# WHAT IT COSTS IN MEMORY, which is not the question it was: 1.41 recorded 10,720 B of
+# RAM and 1,920 B of flash freed by removing BOTH. Echo's one-second line went into the
+# POOL and not into RAM, so the figures that matter are .data+.bss 18,148 of 98,304 and
+# the app slot 167,116 of 581,564. There is room for an order of magnitude more than
+# this costs, and the build's own notes line is what settles it rather than this comment.
+#
+# AND WHAT IS STILL NOT MEASURED IS THE TIME. THE-MISSED-BLOCKS.md says it plainly: what
+# the USB audio work costs per block was never put on a stopwatch, and the 100 us it had
+# was the room it had rather than what it took. The measurement is HALF beside BLK on the
+# readings page - BLK times app_render alone, HALF the whole DMA half - and the baseline
+# is known: on the MIDI-only image at idle they read 91 and 97, six microseconds apart.
+# The difference with a computer holding the FM-1 as an audio device, in the busy case,
+# IS the cost. It has to be the busy case with sound ringing, because uac_tap() returns
+# on its first line unless the host has the stream open.
+#
+# WHAT IS NOT THIS, AND IS NOT FIXED BY IT. BLK 3,184/2,902 with HALF 3,185 and XRUN 1,
+# read on 1.5 after a real session of playing, is app_render ALONE over the half -
+# one missed block in a whole session, one 2.9 ms dropout - and HALF one microsecond
+# above BLK says there was nothing else in that half to blame. pool_shed() only shortens
+# quiet tails, so it cannot take a render below what the live partials cost: the cap is a
+# FLOOR on render time, not a ceiling. If HALF says the window is not there, the next
+# lever is the cap at about 66 to leave 400 us, at an 11 per cent cut in polyphony -
+# which is a trade, not a fix, and is the owner's to approve.
+#
+# WHAT MOVES IN THE DESCRIPTOR, and nothing the installer reads. bcdDevice goes back up
+# - BCD_LO adds 0x10 for the input, and 0x20 more only with FELUCCA_UAC_48K, which is 0
+# on this tree - and bNumInterfaces goes from 2 to 3 by AUD_NIF's own arithmetic. The
+# PACKAGE identity is id_prefix above and does not move, and the installer finds the unit
+# over the MIDI port, not over the descriptors. The risk is the one an earlier write took going
+# the other way: this is the only kind of change that can stop MIDI enumerating, and a
+# unit that does not enumerate needs the update-mode gesture to be written again.
+ble = false                    # no radio: it saves 124 KB of flash and 45 KB of RAM
+#  ONE TAB TITLE, ON ALL THREE PAGES, and "sixteen gongs, four knobs" is
+#  gone from everywhere it appeared. It was a count, and counts are kept off the
+#  landing page so it cannot go stale, and it counted the white keys rather than the
+#  voices. The tagline is empty rather than deleted so that nothing falls back to a
+#  default: with site_title set, make_site.py gives every page the same <title> and
+#  the same description, the installer's included.
+tagline = ""
+site_title = "Gongbox: an imaginary metal instrument for the M-VAVE FM-1"
+#  REVISING THE NOTE ABOVE: the LANDING page keeps the whole sentence -
+#  it is what a shared link and a search result show - and the other two pages get a
+#  tab a person can tell apart with four tabs open. The sentence stays as both pages'
+#  meta description (base/tools/make_site.py page(), manual_html.py --desc), so what
+#  changes is the tab and nothing else.
+manual_title = "Gongbox: Manual"
+install_title = "Gongbox: Install"
+#  WHAT THE GLYPHS WERE DRAWN FROM. build.sh rasterises Archivo (tools/gen_font_set.py
+#  archivo70, and Archivo.ttf for the big digits); fm1-base's page credited its own
+#  Barlow, which is a licence's attribution pointed at the wrong author. The OFL text
+#  for it ships beside the download, from app/fonts/Archivo-OFL.txt.
+fonts = "Archivo (SIL OFL 1.1)"
+#  ../app: tools/gen_font_set.py takes its faces from firmware/app/fonts, which both
+#  apps in this tree share, so the path leaves the pool directory to reach it.
+font_licence = "../app/fonts/Archivo-OFL.txt"
+#  THE PUBLIC SIDE. site_name is what a stranger reads and what they
+#  download; `name` above stays "gongbox-pool" because it names the images on this
+#  disk and keeps them apart from the other app's in this tree. So the file on the
+#  page is gongbox-1.1.fwsc and the page says Gongbox, while the build register goes
+#  on saying gongbox-pool. base/tools/make_site.py honours site_name over name.
+site_name = "Gongbox"
+repo = "https://github.com/theunmadebed/gongbox"
+licence = "GPL-3.0-only"
+#  THE INSTALL PAGE'S OWN FOOTER already names fm1-base, felucca-bsp and Felucca, so a
+#  credits line repeating them printed the same sentence twice over. This one adds what
+#  the page does NOT say: whose code the installer itself is.
+credits = "The installer is fm1-base's, with the update code from fm-static by Chris Farrell."
+#  The page's own wording, where fm1-base's would be wrong about Gongbox.
+#  tools/publish_site.py WRITES this file from the preset check - do not edit it by hand.
+install_text = "web/install_text.json"
+#  ENGLISH ONLY, with the Japanese side removed and the m-bootloader option
+#  and its explanation hidden. Both are fm1-base config, not a changed page:
+#  site_langs leaves the other language's table AND the language button out of the
+#  published HTML (hiding the button would still ship the Japanese strings), and
+#  mboot = false leaves m-bootloader's package and its META entry out, so the
+#  checkbox and the paragraph explaining a second bootloader never appear.
+site_langs = ["en"]
+mboot = false

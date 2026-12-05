@@ -1,0 +1,13 @@
+# The rows that had to leave the board's 8 px behind: raw pixels, for a side-by-side.
+wait 600
+tapkey w8
+wait 200
+fbdump home.raw
+turn K3 4
+wait 60
+fbdump knob.raw
+wait 1400
+press ENV
+wait 200
+fbdump sound.raw
+release ENV

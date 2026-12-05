@@ -1,0 +1,45 @@
+# Every screen, at the size the FM-1 draws them: 240 x 240.
+# No inline comments: the script reader takes them as arguments.
+wait 600
+tapkey w8
+wait 200
+shot 1-home.png
+press ENV
+wait 200
+shot 2-sound.png
+leds
+release ENV
+wait 200
+press LFO
+wait 200
+shot 3-layout.png
+leds
+release LFO
+wait 200
+press SEL
+wait 200
+shot 4-tuning.png
+leds
+release SEL
+wait 200
+press GLO
+wait 200
+shot 5-global.png
+leds
+release GLO
+wait 200
+press HOME
+wait 200
+shot 6-home-held.png
+leds
+release HOME
+wait 200
+turn K3 4
+wait 60
+shot 7-knob-turned.png
+wait 1200
+turn SELECT 6
+wait 60
+shot 8-tempo.png
+wait 1400
+shot 9-home-again.png

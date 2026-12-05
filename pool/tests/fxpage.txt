@@ -1,0 +1,206 @@
+# ECHO, ON THE FX PAGE.
+#
+# THE RULE: Echo is a new reverb program, on the FX page's black keys after the
+# existing ones. Same four knobs: MIX as now; PREDELAY is the echo time,
+# free, in milliseconds, not locked to tempo; DECAY is how many repeats (the
+# feedback); TONE makes each repeat duller than the last, higher brighter.
+#
+# WHAT THIS FILE IS FOR AND WHAT IT IS NOT. Whether the sound is right is
+# tools/rev_check.py's job - it measures every knob on every program and the
+# direction TONE runs in. This is the PAGE: that the key is there, that the
+# readings say what the knob is doing, and that the two meanings of PREDELAY
+# do not leak into each other. The one is a render and the other is a screen,
+# and a fault was found in each.
+
+wait 600
+tap FX
+wait 100
+expect pageview 3
+expect listpage 0
+
+# ---- SIX PROGRAMS, AND ECHO IS THE SIXTH KEY -----------------------
+expect keyopts 6
+expect revprog 0
+expect revcost 0
+
+# ---- PREDELAY ON A TANK PROGRAM IS STILL 0 TO 200 ms ---------------
+# This is the half that had to NOT change. Widening the knob for Echo would
+# have changed what every saved preset's PREDELAY byte means and cost the
+# knob four fifths of its resolution on a control where 2 ms is audible.
+tapkey b4
+wait 200
+expect revprog 4
+expect revcost 7
+turn K3 -60
+wait 200
+expect revpre 0
+expect revpms 0
+expect revlinems 0
+turn K3 +60
+wait 200
+expect revpre 100
+expect revpms 200
+expect revlinems 200
+# the middle of the dial is the middle of 200 ms
+turn K3 -25
+wait 200
+expect revpre 50
+expect revpms 100
+expect revlinems 100
+knob_is 2 100ms
+
+# ---- AND ON ECHO THE SAME DIAL IS AN ECHO TIME, 10 ms TO A SECOND --
+# THE DIAL DOES NOT MOVE between these two blocks. Only the program does, so
+# what is being measured is the meaning of the byte and nothing else.
+tapkey b5
+wait 400
+expect revprog 5
+expect revpre 50
+expect revpms 505
+knob_is 2 505ms
+
+# IT RECOMPUTES ON THE SWITCH, and `revlinems` is the only thing that can
+# say so. rev_set_prog() parks the change and the render takes it after a
+# 15 ms fade, so the line's length has to be worked out AGAIN when the fade
+# completes - otherwise Hall's 100 ms goes on sounding under Echo's name
+# while the screen reads 505. `revpms` is the screen and `revlinems` is the
+# line, and the fault lives in the gap between them: with the recompute
+# taken out, every reading on this page stays correct and the instrument
+# plays the wrong echo.
+expect revshow 5
+expect revlinems 505
+
+# the bottom stop is 10 ms and not 0 - a delay line of no length fed back
+# into itself is a zero-length comb, and 10 ms is the shortest slapback
+# worth having
+turn K3 -60
+wait 200
+expect revpre 0
+expect revpms 10
+expect revlinems 10
+knob_is 2 10ms
+# and the top is a full second, which is what the pool was widened for
+turn K3 +60
+wait 200
+expect revpre 100
+expect revpms 1000
+expect revlinems 1000
+knob_is 2 1000ms
+
+# ---- DECAY IS HOW MANY REPEATS ------------------------------------
+# On every other program this knob is an RT60 in seconds. On Echo there is no
+# tank to work one out of, so the page reads a count.
+turn K2 -60
+wait 200
+expect revdecay 0
+expect revreps 1
+# AND WHAT THE CELL DRAWS, which is a different question from what the
+# engine says: `revreps` reads the engine and `knob_is` reads the string
+# cv_text() is handed. With the page's Echo branch taken out, the engine
+# goes on answering 1 and the screen shows an RT60 of a machine that has no
+# tank - and every `expect` in this file stays green.
+knob_is 1 1 reps
+turn K2 +25
+wait 200
+expect revdecay 50
+expect revreps 9
+knob_is 1 9 reps
+turn K2 +25
+wait 200
+expect revdecay 100
+expect revreps 43
+knob_is 1 43 reps
+# and the seconds reading is 0 on Echo, so a caller that forgot shows 0.0s
+# rather than a number made out of the wrong geometry
+expect revdecs 0
+# the other two cells on this page, for the same reason
+# 46, not 35 - the power-up moved so a cold start sounds as the earlier release
+# did. The SCREEN STILL READS THE KNOB, which is the point of this line: 46
+# per cent, not the 21 per cent of mix the curve turns it into.
+knob_is 0 46%
+knob_is 3 83
+
+# ---- WHAT ECHO COSTS THE OVERTONE CAP -----------------------------
+# Measured at 37 % of the tank in silence - see tools/echo_renders.py, which
+# is in the check suite so this number cannot go optimistic unnoticed.
+expect revcost 3
+# DECAY back to the middle first, so the reading below is one a player
+# would actually see rather than the estimate at near-unity feedback
+turn K2 -25
+wait 200
+expect revdecay 50
+tapkey b4
+wait 400
+expect revcost 7
+# and on a tank program the same cell is an RT60 in seconds again
+knob_is 1 7.3s
+tapkey b0
+wait 400
+expect revprog 0
+expect revcost 0
+
+# ---- AND THE FIVE KEYS PAST ECHO STILL DO NOTHING -----------------
+tapkey b5
+wait 300
+expect revprog 5
+tapkey b6
+wait 200
+expect revprog 5
+tapkey b10
+wait 200
+expect revprog 5
+tapkey b0
+wait 300
+expect revprog 0
+
+# ---- AND ECHO SAVES IN A PRESET -----------------------------------
+# The Echo program saves in presets under the standing rule: stored by
+# FIXED IDENTITY and not by position. Echo is appended, so its identity is 5
+# and nothing before it moves - which is what adding to a list is supposed to
+# look like. tools/preset_id_check.py holds ID_REVPROG frozen so this cannot
+# quietly become something else later; this is the round trip.
+tapkey b5
+wait 300
+expect revprog 5
+# the dial is at the top from the block above, so it is put at the middle
+# explicitly rather than nudged - a knob turn that clamps is a turn that
+# depends on where it started, which is not a thing to measure a preset with
+turn K3 -60
+turn K3 +25
+wait 200
+expect revpre 50
+expect revpms 505
+tap HOME
+wait 60
+tap SAVE
+wait 300
+key b7 down
+wait 1400
+key b7 up
+wait 400
+expect prewrites 1
+# somewhere else entirely, so a load that did nothing cannot pass
+tap HOME
+wait 60
+tap FX
+wait 200
+tapkey b0
+wait 300
+expect revprog 0
+turn K3 -60
+wait 200
+expect revpre 0
+tap HOME
+wait 60
+tap SAVE
+wait 300
+key b7 down
+wait 150
+key b7 up
+wait 600
+expect preloads 1
+expect revprog 5
+expect revpre 50
+# and the ENGINE has it, not just the panel: the line is 505 ms again
+expect revlinems 505
+expect revcost 3

@@ -1,0 +1,196 @@
+# THE RE-SCALED DIALS, AND WHAT EDIT SAYS.
+#
+# FIVE CHANGES, all of them from playing the instrument:
+#   1. FOLD: the top of the dial becomes today's 80. Dial still reads 0-100.
+#   3. Accent AMOUNT: cut the bottom. Dial 0 = today's 20, dial 100 = today's
+#      100. Power-on value reads 50 (= today's 60).
+#   6. NEW MIX becomes NEW SCALES.
+#   7. EDIT notes on four pages, and none on Main or Global 2.
+#   9. NEW OVERTONES becomes NEW METAL.
+#
+# BOTH HALVES OF 1 AND 3 ARE CHECKED, because each alone would pass a wrong
+# build: `fold` and `accamt` are the DIAL, which must still run 0 to 100, and
+# `foldeng` and `accamteng` are what the ENGINE is handed, which is what
+# actually moved. foldeng is in ten-thousandths (dial 100 -> 8000 = 0.80).
+
+listen
+wait 400
+
+# ---- FOLD: THE DIAL IS UNTOUCHED, THE ENGINE IS SCALED --------------
+tap SEL
+wait 60
+tap SEL
+wait 80
+# page 2 of the Sound list owns FOLD, LEAN, HALF, LO-FI
+expect knobname1 FOLD
+expect fold 0
+expect foldeng 0
+turn K1 +200
+wait 150
+# the dial reaches 100, as it always did
+expect fold 100
+# and the engine is handed today's 80
+expect foldeng 8000
+# half way up the dial is half of 80
+# THE SHAPING KNOBS MOVE TWO STEPS A DETENT (KNOB_PER_DETENT), so half the
+# dial is 25 detents and not 50 - which is why the first draft of this line
+# asked for 50 and got the clamp at 100.
+turn K1 -200
+wait 150
+expect fold 0
+turn K1 +25
+wait 150
+expect fold 50
+expect foldeng 4000
+
+# ---- LEAN, HALF AND LO-FI DID NOT MOVE ------------------------------
+# LEAN and LO-FI were named as unchanged and HALF was not mentioned, so three
+# of the four stay. Their tops are still the dial's own.
+expect knobname2 LEAN
+expect knobname3 HALF
+expect knobname4 LO-FI
+turn K2 +200
+turn K3 +200
+turn K4 +200
+wait 200
+expect lean 100
+expect half 100
+expect grit 100
+
+# ---- THE ACCENT AMOUNT'S BOTTOM IS CUT ------------------------------
+# SEQ CYCLES 0, 1, 2 and then LEAVES to Main, so every page change here
+# starts from HOME - the one state that is the same however the last one
+# ended. The first draft counted taps and drifted by one.
+tap HOME
+wait 60
+tap SEQ
+tap SEQ
+tap SEQ
+wait 100
+expect listpage 2
+expect knobname1 AMOUNT
+# the power-on dial is 50 and now MEANS 60
+expect seqaccamt 50
+expect accamteng 60
+# dial 0 is today's 20
+turn K1 -200
+wait 150
+expect seqaccamt 0
+expect accamteng 20
+# dial 100 is today's 100
+turn K1 +200
+wait 150
+expect seqaccamt 100
+expect accamteng 100
+
+# ---- THE EDIT NOTES, and the pages with none ------------------------
+# Sequence 3 says NEW ACCENTS only when the shape is Shuffle - the same
+# condition the EDIT key itself uses.
+expect seqaccent 0
+expect editnote 0
+note_is -
+# Key 17 (b7) is Shuffle, where 25 (b10) was
+tapkey 17
+wait 150
+expect seqaccent 7
+expect editnote 1
+note_is EDIT = NEW ACCENTS
+
+# Sequence 2: Shuffle wins; below full DENSITY it is NEW DENSITY; at full
+# DENSITY with any other direction there is no note at all.
+tap HOME
+wait 60
+tap SEQ
+tap SEQ
+wait 100
+expect listpage 1
+expect seqdir 0
+expect seqdensity 100
+expect editnote 0
+note_is -
+turn K2 -20
+wait 150
+expect seqdensity 60
+expect editnote 1
+note_is EDIT = NEW DENSITY
+tapkey 17
+wait 150
+expect seqdir 7
+expect editnote 1
+note_is EDIT = NEW SHUFFLE
+# and Shuffle still wins at full density
+turn K2 +200
+wait 150
+expect seqdensity 100
+expect editnote 1
+note_is EDIT = NEW SHUFFLE
+tapkey 1
+wait 150
+expect seqdir 0
+expect editnote 0
+note_is -
+
+# Sequence 1: no note, ever.
+tap HOME
+wait 60
+tap SEQ
+wait 100
+expect listpage 0
+expect editnote 0
+note_is -
+
+# Main: no note.
+tap HOME
+wait 100
+expect editnote 0
+note_is -
+
+# Global 2: no note of this kind - the page has its own line, which
+# screens.txt reads off the framebuffer.
+tap GLO
+wait 80
+tap GLO
+wait 80
+expect listpage 1
+expect editnote 0
+note_is -
+tap HOME
+wait 80
+
+# Scales 6 of 6 is the only list page with one.
+tap ENV
+wait 80
+expect listpage 0
+expect editnote 0
+note_is -
+tap ENV
+wait 50
+tap ENV
+wait 50
+tap ENV
+wait 50
+tap ENV
+wait 50
+tap ENV
+wait 80
+expect listpage 5
+expect editnote 1
+note_is EDIT = NEW SCALES
+
+# ---- THE TWO RENAMED MESSAGES ---------------------------------------
+tap EDIT
+wait 120
+said NEW SCALES
+unsaid NEW MIX
+tap HOME
+wait 1400
+tap EDIT
+wait 120
+said NEW METAL
+unsaid NEW OVERTONES
+wait 1400
+
+# ---- AND EVERY NOTE FITS where it is drawn ---------------------------
+# 220 is the width between the rules; the note is right-aligned at 230 so
+# anything wider than that would run off the left edge.
+expect tinefits 1

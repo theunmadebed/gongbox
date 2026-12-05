@@ -1,0 +1,112 @@
+# THE FAULT THE MAC COULD NOT SEE, SEEN.
+#
+# WHAT WAS WRONG WITH EVERY EARLIER CHECK, including syncload.txt, which
+# passed through all of this. run_ms() called app_tick() and then the frame,
+# one after the other, on one thread. On the unit app_tick() is the TIMER5
+# interrupt and the frame is the main loop, and they interleave at any
+# instruction. Fault 1 needs the tick to run DURING a frame - that is the
+# whole fault - so no script on the Mac could fail, however hard it drove the
+# panel. Three rounds of fixes went elsewhere and every suite stayed green.
+#
+# "midframe on" means this: the first plat_ticks24() call inside a
+# frame puts a clock on the queue, advances the millisecond and runs
+# app_tick(). app_frame() reads plat_ticks24() immediately after plat_ms(),
+# so the injection lands where the interrupt lands - after the frame has
+# taken its copy of the time and before it uses it.
+#
+# AND THE FAULT IS PUT BACK RATHER THAN DESCRIBED. clkwrong is the OLD
+# comparison, evaluated live on the stale reading beside the fix's fresh one.
+# "clkwrong >0 and the sequence still playing" is the whole round in two
+# assertions: the old code WOULD have stopped here, and this one does not.
+#
+# No inline comments: the script reader takes them as arguments.
+
+wait 600
+listen
+wait 100
+
+# ---- Clock ext, a pattern, and a clock that keeps coming --------------
+tap GLO
+wait 60
+tapkey 10
+wait 200
+expect clkext 1
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 40
+tapkey w2
+wait 40
+tapkey w4
+wait 40
+tapkey w7
+wait 40
+tap REC
+wait 200
+expect seqlen 4
+clockrun 120
+wait 2000
+expect clklocked 1
+tap PLAY
+wait 2000
+expect seqplaying 1
+expect clkwrong 0
+expect clkgone 0
+
+# ---- FAULT 1, PUT BACK: the tick runs inside the frame ----------------
+midframe on
+wait 3000
+expect clkwrong >0
+expect clkgone 0
+expect seqplaying 1
+expect clklocked 1
+unsaid WAITING FOR CLOCK
+
+# ---- AND THE WINDOW IS MEASURED, not asserted from a comment ----------
+# clkwinus is the span between the frame reading the time and the clock
+# check using it. It only has to be non-zero for the fault to be possible;
+# the diagnosis says a knob touch on the unit makes it tens of thousands.
+expect clkwinus >0
+
+# ---- AND THE NUMBERS ARE STILL READABLE, ON THE LINE THEY LIVE ON NOW --
+# They used to be a row on the load page and `loadrowfit` measured whether its
+# two halves cleared each other. 1.10 replaced that page with the version, a
+# load bar and the dropout count, so WRONG and WIN live on the USB readings
+# line alone - printed in full, where no width has to be guessed. What has to
+# hold is that the line still FITS the announce channel with them on it.
+expect readingsfit 1
+midframe off
+wait 500
+
+# ---- FAULT 2: A CLOCK THAT REALLY STOPS -------------------------------
+# The line is shown, the clock is given up - and the SEQUENCER IS KEPT. 1.4
+# called seq_pause() here, which is why bare clocks could never bring it
+# back: play_on is set only by a START or a CONTINUE. Measured on the unit
+# before this was changed: 240 bare clocks left it stopped, one 0xFA brought
+# it back in half a second.
+clockrun off
+wait 2500
+expect clkgone 1
+expect seqplaying 1
+said WAITING FOR CLOCK
+expect clklocked 0
+
+# ---- AND BARE CLOCKS BRING IT BACK, WITH NO START ---------------------
+clockrun 120
+wait 2000
+expect clklocked 1
+expect seqplaying 1
+expect clkgone 1
+
+# ---- A HOST STOP STILL STOPS IT --------------------------------------
+clk_msg stop
+wait 300
+expect seqplaying 0
+
+# ---- AND A HOST START STILL STARTS FROM THE TOP ----------------------
+clk_msg start
+wait 300
+expect seqplaying 1
+clockrun off

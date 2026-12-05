@@ -1,0 +1,199 @@
+# EVERY PAGE'S KNOBS CHANGE THAT PAGE'S OWN SETTINGS,
+# AND ARE CALLED BY THAT PAGE'S OWN NAMES.
+#
+# THE FAULT AS REPORTED: on Sequence page 2, knob 1 still did LEVEL and
+# knob 2 still did SWING - page 1's knobs - where they must be STEPS and
+# DENSITY. So this check holds every page's knobs to that page's own
+# settings."
+#
+# WHAT HAD ACTUALLY GONE WRONG, and why this script checks TWO things.
+# knob_turn() and knob_value() both had their SEQ_P2 case, and the knobs
+# really did turn STEPS and DENSITY - pool/tests/seqpage.txt proves that and
+# passed on 0.16. What was wrong was the NAME: draw_turned(), the big overlay
+# that is the only thing on screen WHILE a knob is being turned, read
+# KNOB_NAME[pg][k] with no SEQ_P2 case, so it put "LEVEL" in 23 px letters
+# over the STEPS value. There was no way to read that except as the wrong
+# knob.
+#
+# So a behaviour-only check would have passed on that fault, and a
+# label-only check would miss a knob wired to the wrong setting. This holds
+# every knob on every page to both: what it is CALLED, and that turning it
+# moves THIS page's setting and leaves the other pages' alone.
+#
+# `expect knobname1..4` is new for this - app_expect() returns an int and a
+# name is not one. pool/app.c's app_host_cmd() handles it.
+
+wait 600
+
+# a pattern, so STEPS and ROTATE have a range to move in
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+tapkey w0
+tapkey w1
+tapkey w2
+tapkey w3
+tap REC
+wait 200
+tap HOME
+wait 100
+
+# ---- THE MAIN PAGE ----------------------------------------------------
+expect knobname1 DECAY
+expect knobname2 DAMP
+expect knobname3 TILT
+expect knobname4 STRANGE
+expect seqlevel 100
+expect swing 0
+turn K1 -4
+turn K2 -4
+turn K3 -4
+turn K4 +4
+wait 60
+# the Main four moved...
+expect tiltstep 42
+expect strange 12
+# ...and NO other page's settings did
+expect seqlevel 100
+expect swing 0
+expect seqsteps 0
+expect seqdensity 100
+expect fold 0
+# The power-up is 46, not 35. The knob is squared on its
+# way to the engine, so 46 asks for mix 0.2116 - the balance 1.5 powered up
+# with at its own 35, which is what a cold start is meant to sound like.
+expect revmix 46
+
+# ---- THE SEQUENCE PAGE, page 1 ----------------------------------------
+tap SEQ
+wait 60
+expect listpage 0
+expect knobname1 LEVEL
+expect knobname2 SWING
+expect knobname3 RATE
+expect knobname4 OCTAVE
+turn K1 -5
+turn K2 +5
+wait 60
+# THE SEQUENCE LEVEL went to 90 and then
+# back to 100, which is where it started: the report asked for LOUDER and it
+# already at the top, and the 80 he was reading was Hocket 1's LEVEL. So
+# these five numbers are what they always were.
+#
+# THEY ARE NOT FREE-FLOATING. The two above are the power-on value and
+# these three are that less the ten this turn takes off, so all five move
+# together whenever the power-on value moves. A LEVEL that did NOT move
+# when the Main knobs were turned is the whole point of this file, and that
+# is the part no renumbering may lose.
+expect seqlevel 90
+# One click is one unit, not two.
+expect swing 5
+# and page 2's own settings are untouched by page 1's knobs
+expect seqsteps 0
+expect seqdensity 100
+expect seqrot 0
+expect seqaccent 0
+
+# ---- THE SEQUENCE PAGE, page 2 - THE ONE THAT WAS WRONG ---------------
+tap SEQ
+wait 60
+expect listpage 1
+expect knobname1 STEPS
+expect knobname2 DENSITY
+expect knobname3 ROTATE
+# HUMAN, where ACCENT was. The accent is a shape on a
+# page of its own, and seqpage.txt is where it is tested.
+expect knobname4 HUMAN
+turn K1 -1
+turn K2 -5
+turn K3 +2
+turn K4 +1
+wait 60
+# page 2's own four moved
+# One click is one unit, not two.
+# turn K2 +5 is swing 5, and turn K1 -1 on page 2 takes 4 steps to 3.
+expect seqsteps 3
+expect seqdensity 90
+expect seqrot 2
+expect seqhuman 2
+# and the accent, which is NOT on this page any more, did not move
+expect seqaccent 0
+# AND PAGE 1'S DID NOT. This is the assertion the fault was about: before the
+# fix the overlay named these LEVEL and SWING, and a knob that really had
+# turned LEVEL would show up right here.
+expect seqlevel 90
+expect swing 5
+tap HOME
+wait 60
+
+# ---- THE SOUND PAGE, page 2: the four shaping knobs -------------------
+tap SEL
+wait 60
+tap SEL
+wait 60
+expect listpage 1
+expect knobname1 FOLD
+expect knobname2 LEAN
+expect knobname3 HALF
+# LO-FI, not GRIT - the word the player sees changed
+# and this line did not, which is what made it red.
+expect knobname4 LO-FI
+turn K1 +5
+turn K4 +5
+wait 60
+expect fold 10
+expect grit 10
+# the Main four are not the sound page's
+expect tiltstep 42
+expect strange 12
+tap HOME
+wait 60
+
+# ---- THE REVERB PAGE --------------------------------------------------
+tap FX
+wait 60
+expect knobname1 MIX
+expect knobname2 DECAY
+expect knobname3 PREDELAY
+expect knobname4 TONE
+turn K1 +5
+wait 60
+# five detents of two, up from the power-up 46
+expect revmix 56
+# and the Main DECAY is not the reverb's DECAY, which share a name
+expect tiltstep 42
+tap HOME
+wait 60
+
+# ---- HOCKET 1 and HOCKET 2 - two pages with the same four names -------
+tap ARP
+wait 60
+expect knobname1 LEVEL
+expect knobname2 DELAY
+expect knobname3 ANSWERS
+expect knobname4 HUMAN
+turn K1 -5
+wait 60
+expect hocklevel 70
+# HOCKET 2'S LEVEL IS ITS OWN, and its power-on value is 70 - not 80, which
+# is Hocket 1's. The first draft of this script expected 80 here and failed;
+# the firmware was right and the expectation was wrong: the power-on values
+# are 80 and 70, both down from an earlier 84.
+expect hock2level 70
+# ARP walks four pages, so Hocket 2 is two
+# taps away - its own ANSWER page and Hocket 1's sit between.
+tap ARP
+wait 60
+tap ARP
+wait 60
+turn K1 -5
+wait 60
+expect hock2level 60
+# and Hocket 1's did not move again
+expect hocklevel 70
+# nor did the sequence's LEVEL, which is also called LEVEL
+expect seqlevel 90
+tap HOME
+wait 60

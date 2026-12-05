@@ -1,0 +1,200 @@
+# RECORDING EXISTS ONLY WHILE A SEQUENCE PAGE IS SHOWING.
+#
+# the owner's ruling, 5 December 2026, after finding it on the unit: with REC
+# armed, the hocket page could not be changed. Recording and adding exist
+# only while one of the three Sequence pages is showing, and leaving them
+# ends the recording exactly as tapping REC does.
+#
+# WHY IT MATTERS MORE THAN TIDINESS. The black-key handler tests
+# seq_recording() BEFORE it reaches any page's own list, and turns every
+# black key into a rest. So an armed recorder made every list on the
+# instrument refuse its keys. The three Sequence pages guard page_key_opts()
+# against that; the hocket pages did not, and 1.10 had just taught their
+# lights to promise eleven choices - so the page lit up and ignored all of
+# them. Adding a fourth guard would have hidden it. Removing the state is
+# what makes it impossible.
+#
+# MOVING BETWEEN THE THREE SEQUENCE PAGES KEEPS RECORDING, which is section 6
+# below: those are list_page moves on one page_view and never reach
+# page_go(). STEPS is on page 2 and is turned while adding.
+
+wait 1600
+
+# ---- 1. ARM REC, LEAVE TO A HOCKET PAGE ------------------------------
+tap SEQ
+wait 150
+tap REC
+wait 250
+expect recording 1
+
+tap ARP
+wait 250
+expect pageview 2
+# leaving ended it
+expect recording 0
+# and the page answers its keys again
+expect keyopts 11
+tapkey b5
+wait 250
+expect hockmode 5
+expect hockmodeset 5
+
+# ---- 2. THE SAME FOR EVERY OTHER PAGE THAT PICKS WITH BLACK KEYS -----
+# HOCKET B
+tap HOME
+wait 200
+tap SEQ
+wait 150
+tap REC
+wait 250
+expect recording 1
+tap ARP
+wait 150
+tap ARP
+wait 150
+tap ARP
+wait 250
+expect pageview 8
+expect recording 0
+tapkey b3
+wait 250
+expect hock2mode 3
+
+# THE REVERB PAGE
+tap HOME
+wait 200
+tap SEQ
+wait 150
+tap REC
+wait 250
+expect recording 1
+tap FX
+wait 250
+expect pageview 3
+expect listpage 0
+expect recording 0
+tapkey b2
+wait 250
+expect revprog 2
+
+# THE PRESETS PAGE - it offers eleven slots and must not be eating them
+tap HOME
+wait 200
+tap SEQ
+wait 150
+tap REC
+wait 250
+expect recording 1
+tap SAVE
+wait 250
+expect pageview 9
+expect recording 0
+
+# THE MAIN PAGE, whose black keys are HUMAN
+tap HOME
+wait 200
+tap SEQ
+wait 150
+tap REC
+wait 250
+expect recording 1
+tap HOME
+wait 250
+expect pageview 0
+expect recording 0
+tapkey b4
+wait 250
+expect human 4
+
+# ---- 3. ARM REC, ENTER NOTES, LEAVE: THE NOTES ARE KEPT --------------
+tap SEQ
+wait 200
+tap REC
+wait 250
+expect recording 1
+tapkey w0
+wait 200
+tapkey w2
+wait 200
+tapkey w4
+wait 300
+tap HOME
+wait 300
+expect recording 0
+# three steps went in and they are still there
+expect seqlen 3
+
+# ---- 4. ARM REC, ENTER NOTHING, LEAVE: THE OLD SEQUENCE IS INTACT ----
+tap SEQ
+wait 200
+tap REC
+wait 250
+expect recording 1
+tap HOME
+wait 300
+expect recording 0
+# the three from section 3 are untouched - arming does not clear, and
+# leaving with nothing played must not either
+expect seqlen 3
+
+# ---- 5. ADDING, LEAVE, COME BACK: NOTES KEPT, HOLD REC UNDOES --------
+tap SEQ
+wait 200
+tap PLAY
+wait 300
+expect seqplaying 1
+tap REC
+wait 300
+expect seqadding 1
+tapkey w7
+wait 400
+# leaving stops adding and keeps what went in
+tap HOME
+wait 300
+expect seqadding 0
+expect seqplaying 1
+expect seqlen 3
+
+# come back and HOLD REC: the undo copy survived the leaving
+tap SEQ
+wait 250
+press REC
+wait 1400
+release REC
+wait 300
+expect sequndo 1
+
+# ---- 6. THE THREE SEQUENCE PAGES DO NOT END A RECORDING --------------
+# HOME first, deliberately: section 5 left us ON the Sequence page, and a tap
+# there ADVANCES the page rather than opening it. Without this the section
+# would start on page 2 and its first assertion would fail for a reason that
+# has nothing to do with what it is testing.
+tap PLAY
+wait 300
+tap HOME
+wait 250
+tap SEQ
+wait 200
+expect pageview 1
+expect listpage 0
+tap REC
+wait 250
+expect recording 1
+
+tap SEQ
+wait 250
+expect pageview 1
+expect listpage 1
+expect recording 1
+
+tap SEQ
+wait 250
+expect pageview 1
+expect listpage 2
+expect recording 1
+
+# and the fourth tap leaves, which DOES end it
+tap SEQ
+wait 300
+expect pageview 0
+expect recording 0

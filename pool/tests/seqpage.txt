@@ -1,0 +1,397 @@
+# TRANSPOSE AND THE SEQUENCE PAGE'S FURTHER PAGES.
+#
+#
+# TRANSPOSE: the eleven black keys on the Sequence page transpose the running
+# sequence by scale steps of the current scale... the middle key is home...
+# it latches; while REC is held a black key is still a rest.
+#
+# THE PAGES: tapping SEQ steps page 1, page 2, page 3, then Main - the third
+#
+# being the accent's SHAPE on eleven black keys and AMOUNT on knob 1, and
+# page 2's fourth knob being HUMAN.
+#
+
+wait 1600
+
+# ---- THE THREE-TAP PAGING RULE ---------------------------------------
+tap HOME
+wait 60
+tap SEQ
+wait 60
+expect pageview 1
+expect listpage 0
+tap SEQ
+wait 60
+expect pageview 1
+expect listpage 1
+# and a THIRD page before Main
+tap SEQ
+wait 60
+expect pageview 1
+expect listpage 2
+tap SEQ
+wait 60
+expect pageview 0
+
+# ---- HOLDING REC OPENS PAGE ONE, whichever page it was on ------------
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+expect listpage 2
+tap REC
+wait 60
+expect pageview 1
+expect listpage 0
+# and while REC is held a black key is STILL A REST, not a transpose
+tapkey w0
+wait 40
+tapkey b3
+wait 40
+tapkey w2
+wait 40
+tap REC
+wait 150
+expect seqlen 3
+expect transpose 0
+
+# ---- TRANSPOSE LATCHES, AND THE MIDDLE KEY IS HOME -------------------
+# The page is page 1 and REC is not held, so the black keys transpose.
+expect listpage 0
+tapkey b0
+wait 60
+expect transpose -5
+tapkey b5
+wait 60
+expect transpose 0
+tapkey b8
+wait 60
+expect transpose 3
+# it LATCHES: nothing else moves it
+tapkey w4
+wait 60
+tap PLAY
+wait 400
+expect transpose 3
+tap PLAY
+wait 60
+expect transpose 3
+tapkey b10
+wait 60
+expect transpose 5
+
+# ---- AND IT IS NOT SAVED: a restart comes up at home -----------------
+reboot
+wait 1200
+expect transpose 0
+
+# ---- PAGE TWO: STEPS, DENSITY, AND THE DIRECTION KEYS ----------------
+tap HOME
+wait 60
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 40
+tapkey w2
+wait 40
+tapkey w4
+wait 40
+tapkey w6
+wait 40
+tap REC
+wait 150
+expect seqlen 4
+tap SEQ
+wait 60
+expect listpage 1
+
+# STEPS starts at the full length, which is stored as 0
+expect seqsteps 0
+turn K1 -1
+wait 100
+# One click is one unit, not two.
+# One click off a four-step pattern is three, where it used to be two.
+expect seqsteps 3
+# and it never loses a step: turning it back up brings them back
+turn K1 +1
+wait 100
+expect seqsteps 0
+expect seqlen 4
+
+# AND THERE IS NO CLAMP AT THE TOP ANY MORE. The line above used to read
+# "turn K1 +5" - an overshoot that proved STEPS stopped dead at the recorded
+# length. By the owner's ruling of 5 December it passes it and the pattern
+# grows, so the overshoot is split in two: the first click comes back to
+# four, and the four after it lengthen the loop to eight. The LENGTH is
+# asserted beside the knob, because the stored byte reads 0 either way and
+# would have gone on passing while the pattern grew underneath it.
+turn K1 +4
+wait 100
+expect seqsteps 0
+expect seqlen 8
+expect seqbar4 0
+expect seqbar7 6
+
+# and HOLD REC puts the grow back, so the rest of this file sees the four
+# steps it recorded. The grow took the undo copy because adding was not lit
+# and nothing had taken one.
+press REC
+wait 1400
+release REC
+wait 120
+expect flashline UNDONE
+expect seqlen 4
+expect seqsteps 0
+
+# DENSITY starts full and comes down
+expect seqdensity 100
+turn K2 -10
+wait 100
+expect seqdensity 80
+turn K2 -60
+wait 100
+expect seqdensity 0
+turn K2 +100
+wait 100
+expect seqdensity 100
+
+# NINE black keys are the direction, not three -
+# Forward, Backward, Back-and-forth, Converge, Diverge, Odds then evens,
+# Drunk, Shuffle, Random - and the last TWO of the eleven do nothing.
+expect seqdir 0
+tapkey b1
+wait 60
+expect seqdir 1
+tapkey b2
+wait 60
+expect seqdir 2
+tapkey b8
+wait 60
+expect seqdir 8
+# b9 and b10 are the two dark keys
+tapkey b9
+wait 60
+expect seqdir 8
+tapkey b10
+wait 60
+expect seqdir 8
+tapkey b0
+wait 60
+expect seqdir 0
+
+# ---- AND RECAST ON THIS PAGE DOES NOT TOUCH THE ALLOY ----------------
+expect recasts 0
+tap EDIT
+wait 100
+expect recasts 0
+tap HOME
+wait 60
+tap EDIT
+wait 100
+expect recasts 1
+
+# ---- PAGE 2'S FOURTH KNOB IS HUMAN ----------------------------------
+# It was ACCENT, which has moved to a page of its own. HUMAN is a
+# percentage like the hockets' own, powers up at 0, and is saved.
+tap HOME
+wait 60
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+expect listpage 1
+expect seqhuman 0
+turn K4 +15
+wait 150
+expect seqhuman 30
+turn K4 -5
+wait 100
+expect seqhuman 20
+# the ends hold
+turn K4 +50
+wait 200
+expect seqhuman 100
+turn K4 -60
+wait 250
+expect seqhuman 0
+turn K4 +25
+wait 150
+expect seqhuman 50
+
+# ---- PAGE 3, THE ACCENT --------------------------------------------
+tap SEQ
+wait 60
+expect listpage 2
+# EIGHT SHAPES, and the last three black keys are dark.
+# It was eleven and the page was the only one in the instrument where no key
+# was dark; five of the eleven collapsed into Pulse and Last, each with a
+# SPAN, so the three keys past Shuffle now do nothing and are not drawn.
+expect seqnacc 8
+expect keyopts 8
+# the shape powers up Off and the keys latch it
+expect seqaccent 0
+expect keycur 0
+tapkey b1
+wait 60
+expect seqaccent 1
+expect keycur 1
+# b7 is Shuffle, the LAST shape there is now - it was b10
+tapkey b7
+wait 60
+expect seqaccent 7
+expect keycur 7
+tapkey b6
+wait 60
+expect seqaccent 6
+# AND THE THREE PAST IT DO NOTHING. b8, b9 and b10 had Valley, First and
+# Offbeats on them and are dark now, so the shape must not move - which is
+# the one thing a shorter list could get wrong without the screen showing it.
+tapkey b8
+wait 60
+expect seqaccent 6
+tapkey b10
+wait 60
+expect seqaccent 6
+
+# ---- AND THE THREE NEW KNOBS REACH THE ENGINE ----------------------
+# `accspan` is the panel's byte and `spaneng` is what gb_seq.c was handed, so
+# a push() that forgot the span fails here and nowhere else - the page would
+# draw the number, the dial would move, and the accents would not. That is
+# a fault this project has had before, in a new place, and it is why the two
+# are read apart.
+expect accspan 17
+expect spaneng 17
+turn K2 -40
+wait 200
+expect accspan 2
+expect spaneng 2
+turn K2 +4
+wait 200
+expect accspan 6
+expect spaneng 6
+
+# ---- COLOUR: ONE END BRIGHTER, THE OTHER RINGING LONGER -------------
+# `acctilt` and `accunring` are what seq_accent_parts() gives at the two ends
+# of a shape - the tilt in millibels an octave at the fully accented step, and
+# the ring in 4096ths at the unaccented one. At COLOUR 0 the brightness is
+# full and the ring difference has gone; at 100 it is the other way about.
+# Measured here and not just in sound because this is the one place that can
+# say the knob reached the mapping at all.
+tapkey b3
+wait 60
+expect seqaccent 3
+turn K1 +60
+wait 200
+expect seqaccamt 100
+expect acccol 50
+# THE MIDDLE IS BOTH PARTS AT FULL DEPTH, which is the OLD fixed
+# mix - the knob takes one part AWAY rather than adding to the other, so the
+# middle is where neither has been taken away. +300 millibels an octave on
+# the accented step and 1846 of 4096 of DECAY on the unaccented one are the
+# two numbers the fixed mix used, which is what makes a preset saved
+# before the knob existed sound the same.
+expect acctilt 300
+expect accunring 1846
+turn K3 -60
+wait 200
+expect acccol 0
+# brightness still full, and the ring difference gone: every step rings as
+# DECAY says, so the accent is purely a brighter strike
+expect acctilt 300
+expect accunring 4096
+turn K3 +60
+wait 200
+expect acccol 100
+# the other end: no tone difference at all, and the ring at its full depth
+expect acctilt 0
+expect accunring 1846
+# and halfway up the bottom half the ring is halfway there - the knob is a
+# fader and not a switch
+turn K3 -60
+turn K3 +13
+wait 200
+expect acccol 26
+expect accunring 2926
+
+# ---- HOCKET: HOW MUCH OF IT AN ANSWER INHERITS ----------------------
+# `hockring` is the unaccented end's ring AS AN ANSWER GETS IT. At 100 it is
+# the same as the sequence's own; at 0 it is 4096 - "the answers are even".
+# and the span back to ALL, where this page powers up
+turn K2 +40
+turn K3 +60
+turn K3 -25
+wait 200
+expect accspan 17
+expect acccol 50
+expect acchock 100
+expect hockring 1846
+expect accunring 1846
+turn K4 -60
+wait 200
+expect acchock 0
+expect hockring 4096
+# AND THE SEQUENCE'S OWN IS UNTOUCHED BY IT, which is the half that could go
+# wrong unseen: HOCKET must scale what an ANSWER gets and nothing else.
+expect accunring 1846
+turn K4 +25
+wait 200
+expect acchock 50
+expect hockring 2971
+expect accunring 1846
+# put the page back where the rest of this file expects it
+turn K4 +25
+wait 200
+expect acchock 100
+tapkey b0
+wait 60
+expect seqaccent 0
+
+# AMOUNT is knob 1 and starts at the middle
+turn K1 -25
+wait 200
+expect seqaccamt 50
+turn K1 -10
+wait 150
+expect seqaccamt 30
+turn K1 +40
+wait 200
+expect seqaccamt 100
+turn K1 -60
+wait 250
+expect seqaccamt 0
+turn K1 +25
+wait 150
+expect seqaccamt 50
+
+# AND THE OTHER THREE KNOBS MOVE THEIR OWN SETTINGS,
+# where this file used to assert that they did nothing. AMOUNT and the shape
+# must still be untouched by them - a knob that reached the wrong field is
+# the fault this page has had twice.
+turn K2 +4
+wait 100
+turn K3 -4
+wait 100
+turn K4 +4
+wait 150
+expect accspan 17
+expect acccol 42
+expect acchock 100
+expect seqaccamt 50
+expect seqaccent 0
+expect seqhuman 50
+expect seqsteps 0
+expect seqdensity 100
+expect seqdir 0
+
+# ---- RECAST HERE DEALS THE ACCENT SHUFFLE AND NOTHING ELSE ----------
+# Not the alloy, and not the density drops: each page rolls its own.
+expect recasts 1
+tap EDIT
+wait 120
+expect recasts 1

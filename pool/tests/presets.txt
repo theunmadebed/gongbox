@@ -1,0 +1,425 @@
+# PRESETS. Four banks of eleven, on the SAVE button.
+#
+# WHAT HAS TO HOLD: four banks of eleven slots - forty-four. SAVE cycles the
+# banks and says 'bank 1 of 4'. No factory presets: they start empty. Tap a slot
+# to load it, hold about a second to save into it. An empty slot says 'empty,
+# hold to save'. A preset holds the whole record, the sequence and the
+# direction. Loading takes effect from the next step. There is no gesture to
+# empty a slot. And three checks: the round trip, an empty slot, and a
+# half-written one.
+
+wait 800
+
+# ---- THE SIZES, read off the firmware itself ----------------------
+expect prenbank 4
+expect prenslot 11
+# 14, 227 AND 2518. Both hockets' modes joined the
+# record, which is two bytes, so a slot is 228 and a bank of eleven is 2,518
+# of the 3,840 a store object holds. A bank is 3,695 since the pattern
+# started carrying its octaves, so the margin is 145 bytes - 13 a slot.
+# The record is version 20 - EVERY RECORDED NOTE CARRIES THE
+# OCTAVE IT WAS PLAYED AT, which took the pattern from 160 bytes to 256 and
+# the record from 238 to 334. The versions CHAIN, so 14 through 19 are all
+# still read; a note's octave reads 0 - "at the OCTAVE knob" - in every
+# record written before this, so an old pattern sounds exactly as it did.
+expect saverecver 20
+expect savereclen 334
+expect prebanklen 3695
+
+# ---- SAVE CYCLES FOUR BANKS, THEN LEAVES --------------------------
+tap HOME
+wait 60
+tap SAVE
+wait 100
+expect pageview 9
+expect prebank 0
+tap SAVE
+wait 100
+expect prebank 1
+tap SAVE
+wait 100
+expect prebank 2
+tap SAVE
+wait 100
+expect prebank 3
+tap SAVE
+wait 100
+expect pageview 0
+
+# ---- NO FACTORY PRESETS: all forty-four start empty ---------------
+# Every one of the eleven keys has an option even so, because an empty slot
+# is still somewhere a preset can go - which is the one page where that is
+# true.
+tap SAVE
+wait 300
+expect prefull 0
+expect keyopts 11
+expect precur -1
+tap SAVE
+wait 300
+expect prefull 0
+tap SAVE
+wait 300
+expect prefull 0
+tap SAVE
+wait 300
+expect prefull 0
+tap SAVE
+wait 60
+
+# ---- A TAP ON AN EMPTY SLOT LOADS NOTHING AND CHANGES NOTHING -----
+# It must not write, must not load, and must leave the
+# instrument exactly as it was - the only thing that may move is which slot
+# the page is pointing at.
+tap HOME
+wait 60
+expect knob0 66
+tap SAVE
+wait 300
+expect prefull 0
+expect prewrites 0
+tapkey b4
+wait 300
+expect preloads 0
+expect prewrites 0
+expect prefull 0
+expect precur 4
+expect knob0 66
+# and no gesture empties a slot, so there is nothing else a tap can do here
+
+# ---- THE ROUND TRIP: a preset holds the record, the sequence, the
+# ---- direction and both hockets' modes ----------------------------
+# FIVE THINGS, both hockets' modes included.
+# Something distinctive on every one of the five, so that a preset which
+# dropped any ONE of them is caught: a sound setting, a recorded pattern, a
+# direction, and the two hocket modes.
+#
+# THE DIRECTION AND THE MODES ARE THE INTERESTING THREE, because none of
+# them is in the automatic save - there is no automatic save of the music
+# any more - so a preset is the ONLY thing that keeps any of them, and a
+# preset that lost one would lose it silently.
+tap HOME
+wait 60
+turn K1 -8
+wait 150
+expect knob0 50
+tap SEQ
+wait 60
+tap REC
+wait 60
+# ---- AND THE PATTERN IS RECORDED IN TWO REGISTERS ----------------------
+# The first two steps an octave down, the last one an octave up, with the OCT
+# buttons moved in the middle of the take - which they are allowed to be, at
+# any time. From save version 20 each note carries the octave it was played
+# at, so this is what a preset has to bring back: not just four bars but four
+# bars in the registers they were played in.
+tap OCT-
+wait 100
+expect oct -1
+tapkey w1
+wait 50
+tapkey w7
+wait 50
+tapkey b2
+wait 50
+tap OCT+
+tap OCT+
+wait 100
+expect oct 1
+tapkey w13
+wait 50
+tap REC
+wait 200
+# and the keys go back to the middle, so nothing after this point depends on
+# where they were left
+tap OCT-
+wait 100
+expect oct 0
+expect seqlen 4
+expect seqbar0 1
+expect seqbar1 7
+expect seqbar2 -1
+expect seqbar3 13
+expect seqnoct0 -1
+expect seqnoct1 -1
+# a rest has no octave, and reads 0 rather than anything meaning "none"
+expect seqnoct2 0
+expect seqnoct3 1
+tap SEQ
+wait 60
+expect listpage 1
+tapkey b3
+wait 100
+expect seqdir 3
+tap HOME
+wait 60
+
+# AND BOTH HOCKET MODES. Echo on Hocket 1, Interlock
+# on Hocket 2 - two DIFFERENT modes, because the same mode on both would
+# pass a preset that packed one of them twice.
+tap ARP
+wait 60
+tapkey b1
+wait 100
+expect hockmode 1
+expect hockmodeset 1
+# ARP walks four pages, so Hocket 2 is two
+# taps away - its own ANSWER page and Hocket 1's sit between.
+tap ARP
+wait 60
+tap ARP
+wait 60
+tapkey b2
+wait 100
+expect hock2mode 2
+expect hock2modeset 2
+tap HOME
+wait 60
+
+# HOLD ABOUT A SECOND TO SAVE. Slot 7 of bank 1.
+tap SAVE
+wait 300
+key b6 down
+wait 1400
+key b6 up
+wait 300
+expect prewrites 1
+expect prefails 0
+expect prefull 1
+expect precur 6
+expect prebits 64
+
+# NOW MOVE ALL THREE SOMEWHERE ELSE, so a preset that loaded nothing would
+# leave these values standing and the expectations below would catch it.
+tap HOME
+wait 60
+turn K1 +20
+wait 200
+expect knob0 90
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 50
+tap REC
+wait 200
+expect seqlen 1
+tap SEQ
+wait 60
+tapkey b0
+wait 100
+expect seqdir 0
+tap HOME
+wait 60
+# and both hockets off again, which is where a restarted unit would be
+tap ARP
+wait 60
+tapkey b0
+wait 100
+expect hockmode 0
+# ARP walks four pages, so Hocket 2 is two
+# taps away - its own ANSWER page and Hocket 1's sit between.
+tap ARP
+wait 60
+tap ARP
+wait 60
+tapkey b0
+wait 100
+expect hock2mode 0
+tap HOME
+wait 60
+
+# AND BACK. A tap loads it.
+tap SAVE
+wait 300
+tapkey b6
+wait 400
+expect preloads 1
+expect knob0 50
+expect seqlen 4
+expect seqbar0 1
+expect seqbar1 7
+expect seqbar2 -1
+expect seqbar3 13
+expect seqnoct0 -1
+expect seqnoct1 -1
+# a rest has no octave, and reads 0 rather than anything meaning "none"
+expect seqnoct2 0
+expect seqnoct3 1
+expect seqdir 3
+# And both modes, read off the PANEL and off the
+# ENGINE. The two handles differ on purpose: hockmodeset is gb.hock_mode,
+# which sv_unpack() wrote, and hockmode is what the engine is playing,
+# which only push() can have put there. A preset that loaded the record and
+# never reached the engine passes the first and fails the second.
+expect hockmodeset 1
+expect hockmode 1
+expect hock2modeset 2
+expect hock2mode 2
+
+# ---- IT SURVIVES A RESTART ----------------------------------------
+# The bank is in flash, not in the save record, so a restart must find it -
+# and the automatic save must not have been what carried it.
+reboot
+wait 2000
+# AND THE AUTOMATIC SAVE CANNOT HAVE CARRIED IT, which
+# is true by construction rather than by luck of the clock. The automatic
+# save holds eight bytes: A=440/432 and the colourway. It cannot hold a
+# knob, a pattern, a direction or a mode, so the bank's own flash object is
+# the only thing that could have brought any of them back.
+#
+# saves is 0 here because the counter restarts at boot and the flash
+# already holds this unit record, so nothing is owed. The old reason
+# written here - "the rate limit is 30 s and the run is about 25" - was
+# true of a save that no longer exists.
+expect saves 0
+tap SAVE
+wait 400
+expect prefull 1
+expect prebits 64
+# and the OTHER three banks are still empty: a save into bank 1 did not
+# touch them
+tap SAVE
+wait 300
+expect prefull 0
+tap SAVE
+wait 300
+expect prefull 0
+tap SAVE
+wait 300
+expect prefull 0
+
+# ---- LOADING TAKES EFFECT FROM THE NEXT STEP ----------------------
+# With the sequencer running, a tap must not swap the pattern
+# under the step that is sounding - so it is latched and applied when the
+# clock step turns over. At 40 BPM and a 1/16 the steps are 375 ms apart,
+# which is long enough to see the gap.
+tap HOME
+wait 60
+tap SAVE
+wait 300
+# put the bank's preset back so there is something to load
+tapkey b6
+wait 400
+expect knob0 50
+expect seqlen 4
+# ---- AND THE OCTAVES COME BACK AFTER THE RESTART -----------------------
+# This is the one that matters most of the four readings of them: the unit has
+# been rebooted since the save, so these bytes came off flash and through
+# sv_unpack()'s pattern block and nowhere else.
+expect seqbar0 1
+expect seqbar3 13
+expect seqnoct0 -1
+expect seqnoct1 -1
+# a rest has no octave, and reads 0 rather than anything meaning "none"
+expect seqnoct2 0
+expect seqnoct3 1
+tap HOME
+wait 60
+tap PLAY
+wait 200
+expect seqplaying 1
+# move DECAY, then ask for the preset back: it is OWED, not done
+turn K1 +20
+wait 150
+expect knob0 90
+tap SAVE
+wait 300
+tapkey b6
+# AT ONCE: nothing has happened yet. The tap is latched against the step
+# it was asked on.
+expect prepending 6
+expect knob0 90
+# and a step later it has
+wait 600
+expect prepending -1
+expect knob0 50
+tap HOME
+wait 60
+tap PLAY
+wait 100
+expect seqplaying 0
+
+# ---- A HALF-WRITTEN SLOT IS REFUSED AND CHANGES NOTHING -----------
+# The platform's own store handles a torn WRITE - two
+# sectors and a CRC - so what is tested here is the case its CRC CANNOT
+# catch: a slot whose bytes are internally wrong but whose record checksums
+# fine, which is what a half-written slot looks like once the store has done
+# its job. pre_damage writes the bank back through the store with one byte
+# of slot 7's record out of range, so the CRC agrees with it and only
+# sv_unpack()'s range checks stand between it and the instrument.
+tap HOME
+wait 60
+# DECAY is the preset's 50 here, from the load two sections up. Move it so
+# that a preset which loaded ANYWAY would show up.
+expect knob0 50
+turn K1 +20
+wait 250
+expect knob0 90
+pre_damage 0 6
+wait 100
+tap SAVE
+wait 400
+# the slot still READS as full - the damage is inside the record, which is
+# the whole point
+expect prefull 1
+tapkey b6
+wait 400
+# AND NOTHING MOVED. The load was refused, so DECAY is where the hand left
+# it and not the preset's 50, the OCTAVE - the field that was damaged - is
+# still where it was, and the load count did not go up.
+expect knob0 90
+expect oct 0
+expect preloads 3
+
+# ---- A BANK FROM A FIRMWARE WITH ANOTHER RECORD IS DROPPED CLEANLY --
+# THE RULE: presets survive a firmware update where the save version has not
+# changed, and are dropped cleanly where it has.
+#
+# SURVIVING is what the restart above already proved, because the version
+# did not change across it. This is the other half: the bank's header is
+# written back saying it was made by a record one version older, which is
+# what this build would find after an update that bumped GB_SAVE_VER.
+#
+# DROPPED CLEANLY means two things and both are checked: read as EMPTY, and
+# NOT ERASED - so a firmware going back the other way finds the presets
+# again. That second half is why pre_oldver is paired with pre_newver.
+# pre_oldver STAMPS TWO BACK, not one, because the
+# version before this one is READABLE - a version-14 bank is converted rather
+# than dropped - so "a firmware whose record this build does not know" needs
+# a version it really does not know. pool/tests/convert10.txt covers the
+# readable case and this still covers the foreign one.
+pre_oldver 0
+wait 100
+tap HOME
+wait 60
+tap SAVE
+wait 400
+expect prefull 0
+expect keyopts 11
+# and a tap on one of those slots loads nothing: an empty slot is an empty
+# slot, whatever is behind it
+tapkey b6
+wait 300
+expect preloads 3
+expect knob0 90
+
+# AND IT WAS NOT ERASED. Put the version back and the eleven slots return.
+pre_newver 0
+wait 100
+tap HOME
+wait 60
+tap SAVE
+wait 400
+expect prefull 1
+expect prebits 64
+
+# ---- AND A FLASH THAT REFUSES A SAVE SAYS SO ----------------------
+flash_fail 1
+key b1 down
+wait 1400
+key b1 up
+wait 300
+expect prefails 1
+flash_fail 0

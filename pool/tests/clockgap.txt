@@ -1,0 +1,208 @@
+# A BRIEF GAP IN THE CLOCK MUST NOT STOP THE SEQUENCE.
+#
+# THE FAULT AS REPORTED, from the first hardware test of Clock ext following a
+# DAW over USB: while following, turning a knob (reverb MIX, say) sometimes
+# stopped the sequence and showed WAITING FOR CLOCK. Intermittent.
+#
+# THE CAUSE IS NOT IN THIS FILE'S REACH, so this is worth saying plainly.
+# usb_poll() is the only thing that moves USB MIDI into the ring and
+# base/device/main_fm1.c runs it on a 2 kHz tick ONLY OUTSIDE A RENDER; a
+# render holds the whole DMA half, 2,902 us of budget, at 93-96 % while a
+# computer has the FM-1 as an audio device. A knob turn is a load spike on
+# top of that, the window disappears, and the clock bytes arrive LATE - not
+# lost, because the host is NAKed. The simulator has no render contention and
+# cannot reproduce that.
+#
+# WHAT IT CAN REPRODUCE, AND WHAT THE FIX IS, is the follower's own reaction
+# to a gap, which is what actually stopped the music:
+#
+#   * the timeout was 250 ms - two and a half clocks at 25 bpm - so it fired
+#   * and the first clock after the gap threw the tempo estimate away, which
+#     gated seq_advance() off, so a gap SHORTER than the timeout stopped the
+#     music too, silently
+#
+# Both are the follower's and both are tested here.
+
+listen
+wait 600
+
+# THESE TWO MOVED BY ONE PULSE, 2 -> 1 and 162 -> 161.
+# Making REC a tap means this file opens the Sequence page and taps twice
+# where it used to hold the button, and the clock section now re-anchors at a
+# slightly different phase. It is NOT a time shift carried through - the
+# section re-locks, so absolute time does not survive it - it is the rounding
+# at the moment of the re-anchor, one pulse of 1,904 a second.
+#
+# Both numbers are still what the check is for: the free-wheel error after a
+# gap, and the error after a burst whose clocks must all be COUNTED. The
+# faults they were first proved against were re-run after this edit and both
+# are still caught - a burst not counted moves this by about five clocks, not
+# by one.
+
+# ---- Clock ext, and a pattern to advance ---------------------------
+tap GLO
+wait 60
+# black key 4 is raw key 10
+tapkey 10
+wait 200
+expect clkext 1
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 50
+tapkey w2
+wait 50
+tapkey w4
+wait 50
+tap REC
+wait 300
+expect seqlen 3
+
+# ---- lock onto 119 bpm and play ------------------------------------
+clock 60 21
+wait 20
+expect clklocked 1
+expect clkbpm 119
+tap PLAY
+wait 100
+expect seqplaying 1
+clock 40 21
+expect clklocked 1
+expect seqplaying 1
+
+# ---- A GAP OF 300 ms: fourteen clocks at this tempo ----------------
+# It used to stop here: 300 is past the old 250 ms timeout, so clk_forget()
+# and seq_pause() ran and the screen said WAITING FOR CLOCK.
+expect seqpulse 1939
+wait 300
+expect seqplaying 1
+expect clklocked 1
+expect clkbpm 119
+unsaid WAITING FOR CLOCK
+# AND IT FREE-WHEELED, which is the whole point of the fix: the pulse kept
+# moving through the gap at the tempo it already had.
+#
+#   den = 2,400,000,000 / per_us = 2,400,000,000 / 21,000 = 114,285, which is
+#   PULSES A MINUTE, so 1,904.8 a second - and 119 bpm at SEQ_PPQ 960 is
+#   119 * 960 / 60 = 1,904 a second, which is the same number arrived at from
+#   the other end. 300 ms of it is 571 pulses.
+#
+# 2509 - 1939 is 570. One pulse of 571 is the millisecond the gap is measured
+# in, not an error worth chasing: a pulse is 1/960th of a beat.
+expect seqpulse 2509
+
+# ---- AND THE CLOCK COMES BACK, without dragging --------------------
+# The phase is re-anchored on the first clock after the gap, so the error
+# starts from zero rather than from the whole gap. Without that, `want` lags
+# seq_pulse() by a third of a second and the rate sits on its -3 % clamp.
+clock 40 21
+expect clklocked 1
+expect clkbpm 119
+# TWO PULSES out, where one clock is forty: the phase re-anchored and what is
+# left is a twentieth of a clock. Before the fix this would have been the
+# whole gap - 570 pulses - and the rate would have sat on its -3 % clamp for
+# about a second dragging the sequence back to where the sender was.
+expect clkerr 1
+expect seqplaying 1
+
+# ---- AND A 700 ms GAP, WHICH IS WHAT THE FLOOR IS FOR ------------
+# The threshold is a beat of clocks OR CLK_GONE_MIN_MS, whichever is longer.
+# At 119 bpm a clock is 21 ms, so a beat of them is 24 * 21 = 504 ms and the
+# floor of 1000 is what decides. That is why this case exists: the 300 ms
+# gap above passes at either floor, so it cannot tell 250 from 1000 and
+# cannot hold the number the fix actually changed. 700 ms can - it is past
+# 504 and short of 1000.
+#
+# SEVEN HUNDRED MILLISECONDS is not a strange thing to ask of it. The reason
+# delivery stops is a render holding usb_poll() out, and the render is at
+# 93-96 % of its half with outliers past 100 % whenever a computer has the
+# FM-1 as an audio device; a knob turn on top of that is a spell, not an
+# instant.
+wait 700
+expect seqplaying 1
+expect clklocked 1
+unsaid WAITING FOR CLOCK
+clock 40 21
+expect clklocked 1
+expect seqplaying 1
+
+# ---- AND A BURST: FIVE CLOCKS IN ONE TICK -------------------------
+# This is how a gap ENDS on the hardware. The clock bytes were never lost -
+# the host is NAKed while usb_poll() cannot run - so when the window comes
+# back they arrive together, and the tick stamps every one of them with the
+# same millisecond. The interval between them reads as ZERO.
+#
+# Nought is under CLK_MIN_US, and the old code treated "too short" exactly
+# like "too long" and threw the tempo away. So the follower was thrown by its
+# own catch-up: it recovered from the gap and then unlocked on the burst that
+# told it the gap was over. The interval is not used now - a millisecond is
+# the resolution of the measurement, not the sender's tempo - but each clock
+# is still COUNTED, so the phase target moves by the forty pulses it should.
+#
+# `clk_msg tick` and not `clock`, because `clock N MS` takes whole
+# milliseconds and cannot put two in one tick at all.
+expect clkticks 180
+clk_msg tick
+clk_msg tick
+clk_msg tick
+clk_msg tick
+clk_msg tick
+expect clkticks 185
+expect clklocked 1
+expect clkbpm 119
+expect seqplaying 1
+# AND THE FIVE MOVED THE PHASE TARGET, which is the half a count-only check
+# would miss. Five clocks is 5 * CLK_PPC = 200 pulses, and they arrived in
+# one millisecond, so the sender is 200 pulses AHEAD of where we are and the
+# error must say so - the rate then leans forward, clamped to 3 %, and closes
+# it. If the burst's clocks were merely tolerated and not counted, this would
+# sit near zero and the sequence would stay a fifth of a beat behind for good.
+#
+# 162 AND NOT 200, because the sequencer is not standing still while the five
+# are dispatched and there were 2 pulses of standing error left from the
+# re-lock above. The number to hold is that it is close to 200 and nowhere
+# near 0; it is read off the run rather than predicted, and the thing that
+# makes it meaningful is that removing the counting takes it to 2.
+expect clkerr 161
+
+# ---- A CLOCK THAT IS GENUINELY GONE still stops, cleanly -----------
+# Unchanged: this is what the message is FOR. The
+# new threshold is a beat of clocks with a floor of a second, so 1,200 ms of
+# silence is past it at any tempo.
+wait 1200
+# seqplaying IS 1 HERE, AND THAT IS THE FIX.
+# This file asserted seqplaying 0, which was fault 2 written down as a
+# requirement - a seq_pause() in the timeout is what made bare clocks
+# unable to bring the sequence back. clklocked 0 is what stops the music;
+# the transport is kept so the next usable interval carries on from where it
+# was. See clock.txt for the same change and the reasoning.
+expect seqplaying 1
+expect clklocked 0
+said WAITING FOR CLOCK
+
+# ---- AND BARE CLOCKS BRING IT BACK, WITH NO START -----------------
+# The other half of that fault, and the half that was missing from
+# every file. Clocks resume and nothing else is sent: no start, no continue,
+# no key. It must lock and it must still be playing.
+clock 60 21
+wait 20
+expect clklocked 1
+expect seqplaying 1
+
+# ---- AND A DELIBERATE STOP IS NOT A GAP ---------------------------
+# Live sends 0xFC when its transport stops and that stops on the spot, so
+# raising the timeout did not make a deliberate stop slow.
+#
+# THE `tap PLAY` THAT USED TO BE HERE IS GONE. It was needed
+# because the timeout had paused the sequence and something had to start it
+# again; the sequence is still playing now, so a PLAY press would TOGGLE it
+# off and the assertion below would read 0 for the wrong reason. The thing
+# being tested - that 0xFC stops on the spot - is unchanged and is now
+# tested from the state the player would actually be in.
+clk_msg stop
+wait 100
+expect seqplaying 0

@@ -1,0 +1,114 @@
+#  SAVING: the unit comes back as it was left (app.c, "saving").
+#
+#  The rule under test, and every number in it is the rule and not a guess:
+#  a change is written when the instrument has been quiet for 2 s, nothing is
+#  sounding, no key or button is down, the bytes really differ from what the
+#  flash holds, and the last write was 30 s ago or more.
+
+#  A fresh unit has nothing saved.
+wait 100
+expect saveloaded 0
+expect saves 0
+expect savefails 0
+
+#  Two seconds of quiet after power-on and the factory record goes in once,
+#  which is also the proof that the store works on this unit at all.
+wait 4000
+expect saves 1
+expect saveowed 0
+
+#  A change is owed at once, and is not written while the hand might still be
+#  moving nor inside the rate limit after the last write.
+press SEL
+tapkey b4
+release SEL
+wait 100
+expect tuning 4
+expect saveowed 1
+wait 5000
+expect saves 1
+expect saveowed 1
+
+#  Past the rate limit it goes in.
+wait 35000
+expect saves 2
+expect saveowed 0
+
+#  A KNOB SWEPT ACROSS ITS TRAVEL IS ONE RECORD, NOT FIFTY: each click
+#  restarts the settle, so the write happens after the hand stops.
+turn K3 -9
+wait 20
+turn K3 -9
+wait 20
+turn K3 -9
+wait 20
+turn K3 -9
+wait 1000
+expect knob2 0
+expect saves 2
+wait 40000
+expect saves 3
+
+#  AND IT COMES BACK, over a restart: the tuning and the knob both.
+reboot
+wait 1000
+expect saveloaded 1
+expect tuning 4
+expect knob2 0
+expect saves 0
+
+#  A restart on its own writes nothing - the flash already says this.
+wait 5000
+expect saves 0
+expect saveowed 0
+
+#  NOTHING IS WRITTEN WHILE A GONG IS SOUNDING. DECAY to the top, so a strike
+#  rings for eight seconds and outlasts the rate limit on purpose.
+turn K2 +50
+wait 1000
+expect knob1 96
+wait 40000
+expect saves 1
+#  a change, and then a strike inside the settle, so the write falls due while
+#  the gong is still sounding
+press GLO
+tapkey b1
+release GLO
+wait 100
+expect a432 1
+tapkey w7
+wait 4000
+expect ringing 1
+expect saves 1
+expect saveowed 1
+#  and the moment it goes quiet, in it goes
+wait 10000
+expect ringing 0
+expect saves 2
+
+#  A FAILING PART is counted, not believed. storage.c reads the record back
+#  before reporting success, so a write-protected or dying flash shows up here
+#  as a failure and never as a save.
+reboot
+wait 1000
+expect saves 0
+flash_fail 1
+press GLO
+tapkey b0
+release GLO
+wait 100
+expect a432 0
+wait 4000
+expect savefails 1
+expect saves 0
+#  retried at the rate limit, not on every frame
+wait 35000
+expect savefails 2
+expect saves 0
+
+#  And when the part answers again, the record goes in.
+flash_fail 0
+wait 35000
+expect saves 1
+expect savefails 2
+expect saveowed 0

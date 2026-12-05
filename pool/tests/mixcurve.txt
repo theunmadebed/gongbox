@@ -1,0 +1,83 @@
+# THE MIX KNOB IS CURVED, AND THIS WALKS THE CURVE.
+#
+# THE FAULT AS REPORTED: MIX 100 is right, but everything above 50 is washed
+# out, so half the knob is of little use. The crossfade and both of its ends are
+# untouched; only the map from the knob's travel onto it changed, to the
+# knob's fraction SQUARED.
+#
+# revmix is the KNOB, 0 to 100, which is what the screen reads.
+# revmixppm is what the ENGINE is given, in parts per million - it calls
+# rev_mix_of_knob(), the same function push() calls, so this cannot agree
+# with a panel that has drifted away from the curve.
+#
+# THE READINGS ONLY EVER GO UP, which is "the curve never goes backwards"
+# asserted rather than argued: every revmixppm below is larger than the one
+# before it, all the way from 0 to 1,000,000.
+#
+# A DETENT IS TWO, so from the power-up 46 the knob lands on even numbers
+# only - 71, where the mix is equal parts, is not a position a turn can
+# reach. 70 and 72 are, and they sit 0.21 dB either side of equal.
+wait 600
+
+# THE POWER-UP, before anything is touched: 46, which asks for mix 0.2116 -
+# the balance 1.5 powered up with at its own 35.
+expect revmix 46
+expect revmixppm 211600
+
+tap FX
+wait 60
+
+# BOTH ENDS ARE EXACT. 0 x 0 is 0 and 1 x 1 is 1, so "0 is dry only and 100
+# has no dry" survives the curve to the bit.
+turn K1 -200
+wait 60
+expect revmix 0
+expect revmixppm 0
+knob_is 0 0%
+
+turn K1 +200
+wait 60
+expect revmix 100
+expect revmixppm 1000000
+knob_is 0 100%
+
+# and now up through it, two at a time
+turn K1 -200
+wait 60
+turn K1 +1
+wait 60
+expect revmix 2
+expect revmixppm 400
+
+turn K1 +4
+wait 60
+expect revmix 10
+expect revmixppm 10000
+
+turn K1 +18
+wait 60
+expect revmix 46
+expect revmixppm 211600
+
+turn K1 +2
+wait 60
+expect revmix 50
+expect revmixppm 250000
+# THE SCREEN STILL READS THE KNOB: 50 on the
+# dial says 50 %, not the 25 % of mix it now asks for.
+knob_is 0 50%
+
+turn K1 +10
+wait 60
+expect revmix 70
+expect revmixppm 490000
+
+turn K1 +1
+wait 60
+expect revmix 72
+expect revmixppm 518400
+
+turn K1 +200
+wait 60
+expect revmix 100
+expect revmixppm 1000000

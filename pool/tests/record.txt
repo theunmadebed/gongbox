@@ -1,0 +1,241 @@
+# THE WHOLE SAVED RECORD, OUT AND BACK.
+#
+# THE RULE: THE LOAD TEST MUST NOT COST THE OWNER ANYTHING. It recorded over a
+# four-step sequence and the automatic save kept the test's pattern. Before
+# any test that records or changes settings, read the whole saved record off
+# the unit, pattern included, and put it back afterwards, proving the restore
+# by reading it back.
+#
+# WHY THE ANNOUNCE LINES WERE NOT ENOUGH. An earlier version put four settings
+# back by turning knobs and reading them off the names and knobs lines - and
+# could not put the PATTERN back, because no line carries it. The record does.
+#
+# WHAT THE RECORD IS FOR CHANGED, and this test with it. sv_pack()
+# used to be what the automatic save wrote AND what a preset is; the automatic
+# save holds eight bytes now (A=440/432 and the colourway), so the record is a
+# preset and this tool and nothing else. Two things follow:
+#
+#   - THE MODES ARE IN IT. The hole showed from the other end: a unit's own
+#     225 bytes went back byte for byte and it still read HOCK Echo where
+#     it had been left Off, because a mode was not in the record at all. It is,
+#     now, and this test checks it the way it checks the pattern.
+#   - AND IT NO LONGER OUTLIVES A POWER CYCLE. rec_apply() used to leave the
+#     automatic save to write the whole record back to flash. It writes nothing
+#     of the music now, so a restore is the live panel - which is exactly what
+#     the load test's guard needs, and is also why that guard is still needed.
+#
+# WHAT THIS PROVES, and the order matters: a state is set, the record is
+# copied, THE INSTRUMENT IS CHANGED (a different voice, a different pattern,
+# different knobs) and the change is checked - so a restore that did nothing
+# at all cannot pass - and only then is the record sent back IN AS SYSEX,
+# through app_sysex op 5 and op 6, the same frames firmware/tools/pool_rec.py
+# sends. rec_paste then compares what the app packs afterwards against what
+# was copied, byte for byte.
+
+wait 900
+
+# ---------------------------------------------------------------- state A
+# Gong, which is black key 1 (the sound page's order puts
+# Celesta first), and a FOUR-step pattern - four because that is the length
+# the sequence was when the load test recorded over it.
+press SEL
+tapkey b1
+release SEL
+wait 200
+tap HOME
+wait 100
+expect voice 0
+
+turn K1 +40
+turn K2 -20
+wait 200
+
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 50
+tapkey w4
+wait 50
+tapkey w7
+wait 50
+tapkey w9
+wait 50
+tap REC
+wait 300
+expect seqlen 4
+
+# AND BOTH HOCKET MODES, two different ones - Shadow on
+# Hocket 1, Pair on Hocket 2. This is the setting an earlier restore lost.
+tap ARP
+wait 60
+tapkey b3
+wait 150
+expect hockmode 3
+# ARP walks four pages, so Hocket 2 is two
+# taps away - its own ANSWER page and Hocket 1's sit between.
+tap ARP
+wait 60
+tap ARP
+wait 60
+tapkey b4
+wait 150
+expect hock2mode 4
+tap HOME
+wait 150
+
+rec_copy
+
+# ------------------------------------------------- and now change everything
+press SEL
+tapkey b0
+release SEL
+wait 200
+tap HOME
+wait 100
+expect voice 1
+
+turn K1 -240
+turn K2 +240
+wait 200
+
+# a SIXTEEN-step pattern over the top of the four, which is exactly what the
+# load test did to a saved one.
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 40
+tapkey w1
+wait 40
+tapkey w2
+wait 40
+tapkey w3
+wait 40
+tapkey w4
+wait 40
+tapkey w5
+wait 40
+tapkey w6
+wait 40
+tapkey w7
+wait 40
+tapkey w8
+wait 40
+tapkey w9
+wait 40
+tapkey w10
+wait 40
+tapkey w11
+wait 40
+tapkey w12
+wait 40
+tapkey w13
+wait 40
+tapkey w14
+wait 40
+tapkey w15
+wait 40
+tap REC
+wait 300
+expect seqlen 16
+
+# and both hockets off, which is what the earlier restore left standing
+tap ARP
+wait 60
+tapkey b0
+wait 150
+expect hockmode 0
+# ARP walks four pages, so Hocket 2 is two
+# taps away - its own ANSWER page and Hocket 1's sit between.
+tap ARP
+wait 60
+tap ARP
+wait 60
+tapkey b0
+wait 150
+expect hock2mode 0
+tap HOME
+wait 150
+
+# ---------------------------------------------------------- and put it back
+rec_paste
+wait 300
+
+# THE PATTERN IS THE POINT. Four steps again, and the voice and the knobs
+# with it - all out of one record and none of it out of a knob being turned
+# back by hand.
+expect seqlen 4
+expect voice 0
+# AND THE MODES, off the PANEL and off the ENGINE. rec_apply() pushes now;
+# before it did, the first of these two would have passed and the
+# second would have failed, and the unit would have been playing Off while
+# every announce line said Shadow.
+expect hockmodeset 3
+expect hockmode 3
+expect hock2modeset 4
+expect hock2mode 4
+
+# ---- 29 NOVEMBER: A LOST FRAME IS NOT A REFUSED RECORD ---------------
+# WHAT HAPPENED ON THE UNIT. The restore after the busy case came back
+# `refused 1` and pool_rec.py said, confidently, that it had to be
+# sv_unpack()'s range checks - "a field in the record is outside what its own
+# control can reach". It was nothing of the kind. The unit was at 92 per cent
+# load with the sequencer playing, one of the three STAGE frames was lost, so
+# rec_in_n was short of GB_SAVE_LEN and the apply fell down the same `else` as
+# a record that really was wrong. THE IDENTICAL RECORD APPLIED FIRST TIME on a
+# quiet unit, which is how it was found.
+#
+# The two need OPPOSITE answers from a tool - retry a short, give up on a
+# refusal - so they are counted apart now, and this is where that is held.
+
+rec_copy
+wait 100
+
+# a setting to watch, so "nothing was half-applied" is read and not assumed
+expect voice 0
+expect recbad 0
+
+# THE MIDDLE CHUNK WITHHELD. rec_drop fails itself if the apply counts a
+# refusal instead of a short, so this script's own `expect`s are the second
+# line of defence and not the first.
+# recok is already 1 from the rec_paste above, and the point of asserting it
+# here is that the drops must not ADD to it.
+expect recok 1
+rec_drop 1
+wait 200
+expect recshort 1
+expect recbad 0
+expect recok 1
+
+# AND NOTHING MOVED. A short stage never reaches sv_unpack(), so no setting
+# can have been half-applied - read one back rather than trusting it.
+expect voice 0
+
+# THE FIRST CHUNK, which is where the magic and the version live - still a
+# SHORT and not a refusal, because the length is what fails first.
+rec_drop 0
+wait 200
+expect recshort 2
+expect recbad 0
+
+# THE LAST CHUNK, which is the pattern's tail.
+rec_drop 2
+wait 200
+expect recshort 3
+expect recbad 0
+
+# AND THE WHOLE THING STILL APPLIES, so the three shorts did not leave the
+# staging buffer in a state that breaks a good send afterwards.
+rec_paste
+wait 300
+expect recok 2
+expect recbad 0
+expect recshort 3
+expect voice 0

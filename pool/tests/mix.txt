@@ -1,0 +1,97 @@
+# THE MIX PAGE.
+#
+# "A sixth page, Mix, after the five category pages. Eleven scales dealt at
+# random from the scales on the list, at least two from each category. RECAST
+# while Mix is showing deals a new eleven. The deal is saved and survives a
+# restart. Re-dealing never changes the scale being played."
+#
+# tools/stretch_check.py holds the DEAL to its rules - eleven distinct, two
+# from every category, the same seed always the same hand. This file is about
+# the panel.
+#
+# NOTHING HERE ASSERTS WHAT A RE-DEAL PRODUCES. A new seed is rolled from the
+# clock, so the hand after a RECAST is not the same from run to run, and a
+# test that pinned it would be a test of the clock. What is asserted is the
+# thing that must never vary: the scale being PLAYED does not move.
+
+wait 1600
+
+# ---- SIX PAGES NOW, AND MIX IS THE LAST ------------------------------
+tap ENV
+wait 60
+expect listpages 6
+expect listpage 0
+tap ENV
+wait 60
+expect listpage 1
+tap ENV
+wait 60
+expect listpage 2
+tap ENV
+wait 60
+expect listpage 3
+tap ENV
+wait 60
+expect listpage 4
+tap ENV
+wait 60
+expect listpage 5
+# the factory deal is a fixed seed, so a unit out of the box always shows the
+# same eleven until it is re-dealt - a page that differed every power-on would
+# be impossible to learn
+expect mixseed 20261126
+expect mix0 13
+expect mix9 52
+# a tap on the LAST page goes back to Main, as every list page does
+tap ENV
+wait 60
+expect pageview 0
+
+# ---- PICK ONE, THEN RE-DEAL: THE SCALE MUST NOT MOVE -----------------
+# This is the one that matters. A deal is a page map; the scale sounding is a
+# stored number and has nothing to do with where it is drawn.
+tap ENV
+wait 60
+tap ENV
+wait 60
+tap ENV
+wait 60
+tap ENV
+wait 60
+tap ENV
+wait 60
+tap ENV
+wait 60
+expect listpage 5
+tapkey b0
+wait 60
+expect tuning 13
+tap EDIT
+wait 200
+expect tuning 13
+tap EDIT
+wait 200
+expect tuning 13
+tap EDIT
+wait 200
+expect tuning 13
+# and the page still holds a deal after all that
+expect mix0 >-1
+expect mix9 >-1
+
+# ---- RECAST AWAY FROM THE MIX PAGE CASTS AN ALLOY, AS IT ALWAYS DID --
+tap HOME
+wait 60
+expect recasts 0
+tap EDIT
+wait 200
+expect recasts 1
+# and on a CATEGORY page it is still an alloy and not a deal
+tap ENV
+wait 60
+expect listpage 0
+tap EDIT
+wait 200
+expect recasts 2
+tap HOME
+wait 60

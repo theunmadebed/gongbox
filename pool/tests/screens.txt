@@ -1,0 +1,217 @@
+# Every screen, at the size the FM-1 draws them: 240 x 240.
+# No inline comments: the script reader takes them as arguments.
+wait 600
+tapkey w8
+wait 200
+shot 1-home.png
+tap ENV
+wait 200
+shot 2-wave.png
+leds
+tap HOME
+wait 200
+tap LFO
+wait 200
+shot 3-layout.png
+leds
+tap HOME
+wait 200
+tap GLO
+wait 200
+shot 4-global.png
+leds
+tap HOME
+wait 300
+turn K3 +1
+wait 100
+shot 5-knob-spacing.png
+wait 1200
+turn SELECT +1
+wait 100
+shot 6-tempo.png
+wait 1200
+tapkey b5
+wait 100
+shot 7-human.png
+leds
+wait 1200
+tap GLO
+tapkey b5
+tap HOME
+wait 300
+shot 8-amber-on-soot.png
+tap GLO
+tapkey b7
+tap HOME
+wait 300
+shot 9-muted-stone.png
+tap GLO
+tapkey b6
+tap HOME
+wait 300
+shot 10-bronze-again.png
+
+# ---- ONE TINE LENGTH ON EVERY SELECTOR PAGE --------------------------
+# THE RULE: one bar position and one tine length on EVERY selector page,
+# presets included, so the tines do not change size or move as the pages
+# change, sized for the longest scale name.
+#
+# The length is MEASURED at start-up from the longest scale name, so a scale
+# renamed or added moves every tine on the instrument and there is no number
+# here to go stale. Today that is 57 px of lettering and a 69 px tine.
+wait 600
+expect tinefits 1
+
+# AND NOTHING IS OVER THE LINE. This prints every name on any selector page
+# wider than the longest scale name - the list it is told to shorten. It
+# printed three the first time it was run: two directions,
+# and "Amber on soot", which nobody had noticed. All three are shortened,
+# so the list below is empty.
+tine_over
+
+# the length does not depend on which page is showing, which is the whole
+# of "the tines do not change size as the pages change"
+tap SEQ
+wait 600
+tap SEQ
+wait 600
+tap SEQ
+wait 600
+expect tinefits 1
+tap SEQ
+wait 60
+tap ARP
+wait 600
+expect tinefits 1
+tap ARP
+wait 60
+tap HOME
+wait 60
+tap FX
+wait 600
+expect tinefits 1
+tap HOME
+wait 60
+tap SAVE
+wait 600
+expect tinefits 1
+tap SAVE
+wait 60
+tap SAVE
+wait 60
+tap SAVE
+wait 60
+tap SAVE
+wait 60
+tap ENV
+wait 600
+expect tinefits 1
+tap ENV
+wait 60
+tap ENV
+wait 60
+tap ENV
+wait 60
+tap ENV
+wait 60
+tap HOME
+wait 60
+
+# ---- THE PEAK CLEAR IS ON THE READINGS PAGE --------------------------
+# THE FAULT AS REPORTED: the notes said it moved to EDIT on the reverb page,
+# but the load readings are on Global page 2, and that page still read
+# 'SAVE clears the peaks'.
+#
+# Three things had drifted apart and nothing failed, because none of them is
+# a number a check could read: the printed line said SAVE (which had become
+# the presets button), the key handler said EDIT on the reverb
+# page, and the readings themselves had moved to Global page 2. They are one
+# declaration now, and this is the check.
+
+# THE WORD ON THE PAGE NAMES THE BUTTON THAT DOES IT
+expect peakword EDIT
+
+# AND IT IS LIVE ON THE PAGE THE READINGS ARE ON, and nowhere else.
+tap HOME
+wait 300
+expect peakclear 0
+tap FX
+wait 300
+# the reverb page has no peak holds on it, so the clear is NOT here - this
+# is the OLD placement, and it was wrong
+expect peakclear 0
+tap HOME
+wait 60
+tap GLO
+wait 300
+# Global page 1 is the colourways and the tuning: no readings, no clear
+expect peakclear 0
+tap GLO
+wait 400
+# Global page 2 IS the readings
+expect peakclear 1
+
+# AND IT REALLY CLEARS. The notes have to have STOPPED first: the peak hold
+# is re-armed from the live partial count every frame, so clearing it while
+# three notes are still ringing puts 3 straight back - which is what the
+# first draft of this check measured and called a failure of the clear.
+tap HOME
+wait 60
+tapkey w0
+wait 40
+tapkey w4
+wait 40
+tapkey w7
+wait 6000
+expect partials 0
+tap GLO
+wait 60
+tap GLO
+wait 400
+expect peakclear 1
+# The hold is still showing what was played, which is its whole job. NINE
+# and not three: it counts PARTIALS, and Celesta's note is three of them.
+expect pkpart 9
+tap EDIT
+wait 400
+expect pkpart 0
+tap GLO
+wait 60
+tap HOME
+wait 60
+
+# ---- THE REVERB DECAY READS THE PROGRAM YOU PICKED
+# THE FAULT AS REPORTED: the page sheet showed the reverb DECAY as 0.0s. Of the
+# sheet and the readout, it was the READOUT that was wrong.
+#
+# THE REAL CHECK IS NOT HERE. These lines hold the live value, and the live
+# value was never the problem: `expect revdecs` reads the engine, the fade
+# finishes in well under the 60 ms below, and the first draft of this block
+# passed with the fault put back. What goes wrong is the PIXELS - the page
+# is drawn once, in the frame the key was pressed in, while the program is
+# still only pending. tools/screen_truth.py is the check, and it compares
+# framebuffers.
+#
+# These stay as the values' own record: what each program's decay is.
+tap HOME
+wait 60
+tap FX
+wait 600
+
+tapkey b1
+wait 600
+expect revdecs 4
+tapkey b2
+wait 600
+expect revdecs 13
+tapkey b3
+wait 600
+expect revdecs 36
+tapkey b4
+wait 600
+expect revdecs 73
+tapkey b0
+wait 600
+expect revdecs 0
+tap HOME
+wait 60

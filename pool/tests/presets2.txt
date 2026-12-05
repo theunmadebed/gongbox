@@ -1,0 +1,122 @@
+# THE TWO PRESET CASES presets.txt COULD NOT SEE.
+#
+# pre_read() was short-circuiting - `if (used || plat_store_load(...))` - so a
+# bank with any used slot was NEVER LOADED into pre_buf, and the function
+# returned its used bits as though it had been.
+#
+# EVERYTHING IN presets.txt PASSED THROUGHOUT, because `prefull` and `prebits`
+# come from pre_used(), which reads the ten-byte header off flash and never
+# touches pre_buf. The bank's bookkeeping was perfect while its contents were
+# whatever was left in a static buffer. It usually WAS the right bank, from
+# the save a moment before - which is why it was never noticed.
+#
+# IT IS A SEPARATE FILE because both cases need a bank nobody has touched and
+# a knob at a known place, and presets.txt is forty saves and loads deep by
+# the time it ends. A case that has to be told where the last one left off is
+# a case that will go stale.
+
+listen
+wait 600
+expect prefull 0
+
+# ---- ONE: LOADING A PRESET AFTER A RESTART -------------------------
+# After a power cycle pre_buf is zeroed, so the load read zeros, sv_unpack()
+# refused them, and NOTHING HAPPENED - while prefull still said the slot was
+# there. That is the whole bug in one sentence.
+tap HOME
+wait 60
+turn K1 -200
+wait 200
+expect knob0 0
+turn K1 +25
+wait 200
+expect knob0 50
+tap SAVE
+wait 300
+expect prebank 0
+key b2 down
+wait 1400
+key b2 up
+wait 400
+expect prewrites 1
+expect prebits 4
+
+reboot
+wait 1500
+# the slot is still there after the restart - that much always worked
+tap SAVE
+wait 400
+expect prebank 0
+expect prefull 1
+expect prebits 4
+# a different knob position, so a load that does nothing cannot pass
+tap HOME
+wait 60
+turn K1 -200
+wait 200
+turn K1 +45
+wait 200
+expect knob0 90
+tap SAVE
+wait 400
+key b2 down
+wait 150
+key b2 up
+wait 700
+expect preloads 1
+expect knob0 50
+
+# ---- TWO: A SECOND SAVE MUST NOT DESTROY THE FIRST -----------------
+# pre_save() built the bank it wrote from the same stale buffer, so the slots
+# already in it were overwritten with whatever pre_buf held.
+tap HOME
+wait 60
+turn K1 +200
+wait 200
+expect knob0 120
+tap SAVE
+wait 300
+key b7 down
+wait 1400
+key b7 up
+wait 400
+expect prewrites 2
+# bits 2 and 7
+expect prebits 132
+
+# the FIRST slot still holds what it held
+key b2 down
+wait 150
+key b2 up
+wait 700
+expect preloads 2
+expect knob0 50
+# and so does the second
+key b7 down
+wait 150
+key b7 up
+wait 700
+expect preloads 3
+expect knob0 120
+
+# ---- AND BOTH SURVIVE A RESTART TOGETHER ---------------------------
+reboot
+wait 1500
+tap SAVE
+wait 400
+expect prebits 132
+key b7 down
+wait 150
+key b7 up
+wait 700
+# pre_loads is a plain static and the simulator's reboot runs app_init()
+# without clearing statics, so it carries on from 3 - which is worth knowing
+# but is not what this case is about: the KNOB is.
+expect preloads 4
+expect knob0 120
+key b2 down
+wait 150
+key b2 up
+wait 700
+expect preloads 5
+expect knob0 50

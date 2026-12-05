@@ -1,0 +1,614 @@
+# ADDING TO A SEQUENCE THAT IS ALREADY PLAYING - Gongbox 1.8.
+#
+# WHAT THIS FILE IS FOR, and what tools/seq_check.py already covers. The
+# engine's four calls - seq_snap_step(), seq_add_note(), seq_grow() and the
+# undo - are measured there, against a model of the swung grid, on all nine
+# directions. This file is the PANEL: whether REC reaches them, whether it
+# reaches them at the right moment, what the screen says while it does, and
+# the three things the engine cannot see because they are not its own - that
+# the black keys still transpose, that STEPS can pass the recorded length -
+# which it now does at any time, adding or not, by the owner's ruling of
+# 5 December - and that the STEPS knob goes back with the length when the undo
+# puts it back.
+#
+# THE GESTURES, written out because they changed:
+#
+#   stopped,  tap REC    a new sequence, one step at a time - unchanged
+#   playing,  tap REC    ADDING starts, and the sequence keeps playing.
+#                        This REPLACES what it did before, which was to stop
+#                        the sequence and arm a recording.
+#   adding,   tap REC    adding stops, the sequence plays on with the new
+#                        notes in it
+#   hold REC             the undo copy goes back, and the screen says UNDONE
+#   off the SEQ page     the message, and nothing else - either gesture
+#
+# AND REC RESOLVES ON THE RELEASE, which is new and is why `tap` and
+# `press`/`release` are both used below: a press that acted would make a hold
+# do both things at once.
+
+wait 600
+tap SEQ
+wait 60
+expect pageview 1
+expect listpage 0
+
+# ---- A SEQUENCE TO ADD TO: four steps, stopped ----------------------
+tap REC
+wait 60
+expect recording 1
+expect seqword REC
+tapkey w0
+wait 40
+tapkey w2
+wait 40
+tapkey w4
+wait 40
+tapkey w6
+wait 40
+tap REC
+wait 60
+expect recording 0
+expect seqlen 4
+expect seqbar0 0
+expect seqbar1 2
+expect seqbar2 4
+expect seqbar3 6
+expect seqword STOP
+expect seqadding 0
+# nothing has been added to yet, so a hold on REC has nothing to put back,
+# and it says so rather than doing nothing silently
+expect sequndo 0
+press REC
+wait 1400
+release REC
+wait 120
+expect flashline NOTHING_TO_UNDO
+expect seqlen 4
+expect seqadding 0
+
+# ---- OFF THE SEQUENCE PAGE, REC ONLY SAYS SO ------------------------
+tap HOME
+wait 60
+tap REC
+wait 80
+expect flashline GO_TO_SEQ_TO_RECORD
+expect recording 0
+expect seqadding 0
+expect seqlen 4
+# and so does a HOLD: neither gesture works off the page
+press REC
+wait 1400
+release REC
+wait 80
+expect flashline GO_TO_SEQ_TO_RECORD
+expect seqadding 0
+expect seqlen 4
+tap SEQ
+wait 60
+expect listpage 0
+
+# ---- PLAY, THEN REC: ADDING STARTS AND THE SEQUENCE KEEPS PLAYING ---
+tap PLAY
+wait 120
+expect playing 1
+expect seqword PLAY
+expect seqhint BLACK_KEYS_TRANSPOSE
+expect seqhint2 none
+tap REC
+wait 120
+# THREE STATES, NOT TWO: playing and adding at once, and NOT recording.
+expect playing 1
+expect recording 0
+expect seqadding 1
+expect seqword ADD
+expect seqhint PLAYED_NOTES_GO_IN
+expect seqhint2 HOLD_REC_TO_UNDO
+# and the copy was taken the moment adding started
+expect sequndo 1
+# starting to add changes nothing on its own
+expect seqlen 4
+expect seqbar0 0
+shot adding-1-page1.png
+
+# ---- STEPS PASSES THE RECORDED LENGTH WHILE ADDING -----------------
+# Page 2 is where STEPS is, and it is the one page the transport word is not
+# drawn on - so the TITLE says ADD there instead.
+#
+# THIS COMES BEFORE ANY NOTE IS PLAYED IN, and on purpose: the grown steps
+# are COPIES, so naming what they hold only works while the loop is still the
+# one that was recorded. Written the other way round, step 7 is a copy of a
+# step a chord has landed on and the expectation has to guess which.
+tap SEQ
+wait 60
+expect listpage 1
+expect seqtitle SEQUENCE_2_of_3_-_ADD
+shot adding-2-page2.png
+# THE GROWS COME FIRST AND PAGE 3 AFTER THEM, and that order is the ruling's
+# doing (1.11). SEQ is ONE-WAY - page 1, 2, 3, then Main - so there is no way
+# back from page 3 to page 2, and LEAVING now ends the add. This section used
+# to walk 1, 2, 3 and then go HOME and back twice to return to page 2, which
+# would now stop adding half way through its own test. Page 3 only wants its
+# title read, so it goes last and nothing has to leave.
+#
+# ONE CLICK IS ONE STEP, so four clicks take a four-step loop to eight: the
+# new steps are the loop repeated from its start.
+turn K1 +4
+wait 120
+expect seqlen 8
+expect playing 1
+expect seqbar4 0
+expect seqbar5 2
+expect seqbar6 4
+expect seqbar7 6
+# and the step DENSITY, ROTATE and the rest still read the new length
+turn K1 +4
+wait 120
+expect seqlen 12
+expect seqbar8 0
+expect seqbar11 6
+
+# and page 3 carries the title too, for the same reason
+tap SEQ
+wait 60
+expect listpage 2
+expect seqtitle SEQUENCE_3_of_3_-_ADD
+expect seqadding 1
+shot adding-3-page3.png
+
+# ---- LEAVING ENDS THE ADD, AND STARTING IT AGAIN TAKES A FRESH COPY -
+#
+# Page 1 is wanted next, because the black keys transpose there and nowhere
+# else - and from page 3 the only way back is out through Main. That ENDS the
+# add (1.11, the owner's ruling), which is asserted here rather than worked
+# around.
+#
+# WHAT THE RULING PROMISES, all three of them on these lines: the add stops,
+# the notes that went in STAY, and the screen says ADD OFF so the player
+# knows. Then REC starts a new add - and its undo copy is the sequence as it
+# is NOW, twelve steps, not the four it was recorded at. "The copy lasts
+# until adding next starts" was always the rule; this is what "next starts"
+# now means, and the hold further down reads 12 because of it.
+tap HOME
+wait 80
+expect seqadding 0
+expect flashline ADD_OFF
+expect seqlen 12
+expect playing 1
+tap SEQ
+wait 60
+expect listpage 0
+tap REC
+wait 150
+expect seqadding 1
+expect seqword ADD
+# WHICH step it lands in is the swung grid's business and is asserted in
+# tools/seq_check.py against a model. What is asserted here is that it goes
+# in AT ALL - that the key reaches seq_add_note() - which no model on the Mac
+# can say, because the panel is not in that program.
+#
+# Four white keys, none of them already in the pattern, played over a whole
+# pass of a four-step sequence at 1/16 and 120 bpm - a step is 125 ms, so the
+# waits below walk the pattern rather than piling onto one step. Every step
+# of this pattern holds one note, so each of these makes a two-note chord
+# somewhere and the length never moves.
+tapkey w9
+wait 130
+tapkey w11
+wait 130
+tapkey w13
+wait 130
+tapkey w15
+wait 130
+# THE LENGTH NEVER MOVES when a note is added: a note joins a step, it does
+# not make one. Twelve is where the grow above left it.
+expect seqlen 12
+expect seqadding 1
+
+# ---- AND THE BLACK KEYS STILL TRANSPOSE WHILE ADDING ---------------
+# This is the whole reason adding could not be seq_recording(): while the
+# recorder is on a black key is a REST. While adding it transposes, exactly
+# as it does while the sequence merely plays.
+expect transpose 0
+tapkey b0
+wait 80
+expect transpose -5
+expect seqlen 12
+tapkey b5
+wait 80
+expect transpose 0
+expect seqadding 1
+
+# ---- ADDING STOPS, AND THE SEQUENCE PLAYS ON -----------------------
+# HOME first, so this lands on page 1 whatever page it was on - SEQ steps
+# three pages and then Main, so counting taps from page 2 is how a test ends
+# up tapping REC on the Main page.
+#
+# AND THE LEAVING IS WHAT STOPS IT NOW (1.11), so that is asserted first.
+# This section is for the OTHER way an add ends - a tap on REC - so the add
+# is started again and stopped that way, and both endings are covered
+# instead of one being swallowed by the other.
+tap HOME
+wait 80
+expect seqadding 0
+expect flashline ADD_OFF
+expect playing 1
+expect seqlen 12
+tap SEQ
+wait 60
+expect listpage 0
+tap REC
+wait 150
+expect seqadding 1
+tap REC
+wait 120
+expect playing 1
+expect seqadding 0
+expect seqword PLAY
+expect seqlen 12
+# the title on page 2 stops saying it
+tap SEQ
+wait 60
+expect listpage 1
+expect seqtitle SEQUENCE_2_of_3
+# ---- AND OUTSIDE ADDING IT PASSES THE LENGTH TOO -------------------
+# THE OWNER'S RULING, 5 December: STEPS goes past the recorded length at any
+# time and not only while adding. This assertion used to read "seqlen 12" and
+# say that the knob stopped at the recorded length with ADD dark; that is the
+# behaviour that was overruled.
+#
+# Twelve steps, eight clicks, and the extra eight are the LOOP repeated from
+# its start. THE BASE IS NO LONGER THE FOUR this was recorded at: an add
+# takes the length it STARTS from as its base, and the adds restarted above
+# started at twelve. What is asserted here is the LENGTH, which is the knob's
+# business and the same either way; which bar each copied step holds is
+# seq_check.py's, against a model.
+turn K1 +8
+wait 120
+expect seqlen 20
+expect playing 1
+tap HOME
+wait 60
+tap SEQ
+wait 60
+expect listpage 0
+
+# ---- AND THE COPY IS STILL THERE AFTER ADDING STOPPED --------------
+# "The copy lasts until adding next starts", so a hold on REC works now -
+# which is when a player notices what they did.
+expect sequndo 1
+press REC
+wait 1400
+release REC
+wait 120
+expect flashline UNDONE
+# TWELVE, NOT THE FOUR THIS READ BEFORE 1.11. The copy lasts until adding
+# next starts, and leaving now ends an add - so what a hold puts back is the
+# copy taken when the add was last STARTED, at twelve steps. That is what "a
+# fresh undo copy" means, read back through the gesture a player uses.
+expect seqlen 12
+expect seqbar0 0
+expect seqbar1 2
+expect seqbar2 4
+expect seqbar3 6
+expect seqbarb0 -1
+expect seqbarb1 -1
+expect seqbarb2 -1
+expect seqbarb3 -1
+# the sequence kept playing through the undo
+expect playing 1
+expect seqadding 0
+shot adding-4-undone.png
+
+# ---- A HOLD WITH NOTHING TO PUT BACK SAYS SO -----------------------
+# The copy is not dropped by using it - it is replaced when adding next
+# starts - so this one still finds it and says UNDONE again, which is one
+# level of undo and not a stack.
+press REC
+wait 1400
+release REC
+wait 120
+expect flashline UNDONE
+# TWELVE, NOT THE FOUR THIS READ BEFORE 1.11. The copy lasts until adding
+# next starts, and leaving now ends an add - so what a hold puts back is the
+# copy taken when the add was last STARTED, at twelve steps. That is what "a
+# fresh undo copy" means, read back through the gesture a player uses.
+expect seqlen 12
+
+# ---- A TAP IS NOT A HOLD -------------------------------------------
+# 40 ms down is a tap and 1400 is a hold, and the fuse is the presets page's
+# own second. A tap here starts adding, as it should, and does NOT undo.
+tap REC
+wait 120
+expect seqadding 1
+expect seqword ADD
+tap REC
+wait 120
+expect seqadding 0
+
+# ---- STOPPING THE SEQUENCE ENDS ADDING -----------------------------
+# There is no grid to snap to when nothing is running, so the screen must
+# not go on saying ADD.
+tap REC
+wait 120
+expect seqadding 1
+tap PLAY
+wait 120
+expect playing 0
+expect seqadding 0
+expect seqword STOP
+# and the copy survives the stop
+expect sequndo 1
+
+# ---- AND A NEW SEQUENCE FROM PLAYING IS PLAY, THEN REC -------------
+# The gesture that used to be one tap is two now, and this is it.
+tap PLAY
+wait 120
+expect playing 1
+tap PLAY
+wait 120
+expect playing 0
+tap REC
+wait 120
+expect recording 1
+tapkey w14
+wait 60
+tap REC
+wait 120
+expect seqlen 1
+expect seqbar0 14
+expect recording 0
+
+# ---- AND ONE CASE WHERE THE STEP IT LANDS IN IS NAMED --------------
+# Everything above asserts that a played note REACHES the pattern. Which step
+# it lands in is the swung grid's arithmetic and is measured against a model
+# in tools/seq_check.py, on all nine directions - but none of that can say
+# the panel hands the key to seq_snap_step() at the right moment, because the
+# panel is not in that program. So one case is pinned here, and it is pinned
+# by making the step WIDE rather than by counting milliseconds finely.
+#
+# TEMPO 40 AND A 1/4 STEP is 1.5 seconds, so half a step is 750 ms. PLAY
+# resolves in about 4 ms (press and release, not a tap), REC's tap is 80, and
+# each tapkey below is 60 - so the three notes all land inside the first
+# half-step with hundreds of milliseconds to spare, and nothing here turns on
+# counting milliseconds finely. At 1/16 the margin would be 187 ms and the
+# third note would fall on the far side of it.
+turn SELECT -80
+wait 120
+expect tempo 40
+turn K3 -2
+wait 120
+expect rate 3
+tap REC
+wait 60
+expect recording 1
+tapkey w0
+wait 60
+tapkey w2
+wait 60
+tap REC
+wait 60
+expect seqlen 2
+expect seqbar0 0
+expect seqbarb0 -1
+# PLAY with press/release rather than tap, so the clock starts 4 ms ago
+press PLAY
+release PLAY
+expect playing 1
+tap REC
+wait 60
+expect seqadding 1
+# and the note joins STEP 0, which already holds one: a two-note chord, with
+# the new note in the second slot because slot 0 is always the older
+tapkey w9
+wait 60
+expect seqbar0 0
+expect seqbarb0 9
+expect seqlen 2
+# a THIRD note on the same step replaces the OLDER of the two
+tapkey w11
+wait 60
+expect seqbar0 9
+expect seqbarb0 11
+expect seqlen 2
+# and a key already in that step changes nothing
+tapkey w9
+wait 60
+expect seqbar0 9
+expect seqbarb0 11
+
+# ---- AND A LOADED PRESET STILL SETS ITS OWN WIDTH ------------------
+# WIDTH powers up at 50 in 1.8, where it powered up at 100. That is a COLD
+# START value and nothing else: a record carries its own WIDTH and sv_unpack()
+# sets it, so a preset saved before the change still sounds as it was saved.
+#
+# THE RECORDS ARE THE REAL ONES. preset-gongbox-1.7.rec was written by a 1.7
+# host built from f72548a in a throwaway worktree and holds WIDTH 73;
+# preset-gongbox-1.0.rec came off the purple unit after write 19 and is a
+# 227-byte version-14 record, which 1.8 still reads. Whether every byte of
+# them converts correctly is tools/preset_id_check.py's claim, byte for byte;
+# this is the one field the WIDTH ruling could have broken.
+#
+# THE PATHS ARE RELATIVE AND HAVE NO SPACES IN THEM, and that is not
+# tidiness: the script reader splits an argument at a space, and this project
+# lives under "Max MSP" - an absolute path to a fixture would be handed to
+# open() as "/Users/.../Max", which fails and leaves the FACTORY record
+# loaded, so the check would pass while proving nothing. tools/
+# run_pool_tests.sh runs from firmware/, which is what these are relative to.
+expect width 50
+loadrec pool/tests/fixtures/preset-gongbox-1.7.rec
+wait 300
+expect width 73
+# a 1.0 record too, which is the oldest this build reads
+loadrec pool/tests/fixtures/preset-gongbox-1.0.rec
+wait 300
+expect width 100
+
+# ---- A NOTE DOES NOT SOUND TWICE ------------------------------------
+# THE FAULT AS REPORTED, 5 December: while adding, a played note sounded
+# once as played and then AGAIN when the sequencer reached the step it
+# snapped to. The owner's ruling: he hears only what he plays. The
+# sequencer does not sound a note during the pass in which it was
+# recorded; it plays it from the next time round the loop.
+#
+# HOW IT IS MEASURED. The pattern is EIGHT RESTS, so the sequencer can
+# strike nothing at all except what gets added - strikes_seq is the whole
+# answer and no note of the player's own is in the way. At rate 1/4 and
+# 120 bpm a step is 500 ms and a lap is 4,000, so step 1 falls due 500 ms
+# into the lap and again at 4,500: the two reads below sit at about 1,600
+# and 5,600 ms, a second clear of each boundary either side.
+#
+# AND BOTH DIRECTIONS OF THE SNAP ARE HERE, because only one of them was
+# ever wrong and the ruling has to leave the other alone: a note snapped
+# BACKWARDS went into a step the clock had already left, so it was never
+# going to sound twice, and holding it would cost it a whole lap of
+# silence instead.
+#
+# THE UNDO IS WHAT PUTS THE RESTS BACK between the cases. The copy is
+# taken when adding starts, which is with this pattern, so a hold on REC
+# returns exactly the eight rests - and each case asserts that before it
+# begins, so a case that starts from the wrong pattern says so instead of
+# failing three reads later.
+tap HOME
+wait 60
+tap SEQ
+wait 60
+expect listpage 0
+turn K3 -10
+wait 300
+expect rate 3
+# STOPPED FIRST, AND IT TAKES A TAP TO BE SURE OF IT. The section above
+# leaves a preset loaded whose pattern is EMPTY, and loading a pattern does
+# not stop the transport - so play_on can still be set over a sequence of no
+# steps. A tap on PLAY lands stopped either way: it stops a running sequence,
+# and seq_play(1) refuses a pattern of no steps. Without this the tap on REC
+# below starts ADDING instead of a recording, and every black key after it
+# transposes instead of entering a rest.
+tap PLAY
+wait 60
+expect playing 0
+tap REC
+wait 60
+tapkey b0
+wait 40
+tapkey b0
+wait 40
+tapkey b0
+wait 40
+tapkey b0
+wait 40
+tapkey b0
+wait 40
+tapkey b0
+wait 40
+tapkey b0
+wait 40
+tapkey b0
+wait 40
+tap REC
+wait 200
+expect seqlen 8
+expect seqbar0 -1
+expect seqbar1 -1
+
+# ---- FORWARD: HELD FOR THE REST OF THE PASS -------------------------
+# The key goes down part way through step 0, so the nearest step of the
+# grid is the one COMING - step 1, which has not sounded yet. That is the
+# case that used to sound twice.
+probe_zero
+tap PLAY
+wait 150
+expect strikes_seq 0
+tap REC
+wait 100
+expect seqadding 1
+tapkey w4
+wait 40
+expect seqbar1 4
+expect strikes_keys 1
+# the key has sounded once, and the sequencer has not sounded it at all
+expect strikes_seq 0
+# step 1 fell due 500 ms into the lap: this reads three steps past it and
+# the sequencer must STILL not have sounded the note
+wait 1200
+expect strikes_seq 0
+# and now the lap has come round and it plays, once
+wait 4000
+expect strikes_seq 1
+tap PLAY
+wait 100
+press REC
+wait 1400
+release REC
+wait 120
+expect flashline UNDONE
+expect seqlen 8
+expect seqbar1 -1
+
+# ---- BACKWARD: NOT HELD, BECAUSE IT NEVER DOUBLED -------------------
+# The key goes down just after step 0 sounded, so the nearest step is the
+# one just HEARD. The sequencer cannot reach step 0 again until the lap
+# comes round, so there is nothing to hold - and holding it would make
+# the note wait a lap longer than the ruling asks.
+probe_zero
+tap PLAY
+wait 40
+tap REC
+wait 10
+expect seqadding 1
+tapkey w4
+wait 20
+expect seqbar0 4
+expect strikes_keys 1
+expect strikes_seq 0
+# step 0 fell due at the top of the lap and has gone by
+wait 1200
+expect strikes_seq 0
+# and the lap comes round
+wait 4000
+expect strikes_seq 1
+tap PLAY
+wait 100
+press REC
+wait 1400
+release REC
+wait 120
+expect flashline UNDONE
+expect seqbar0 -1
+
+# ---- AND THE HOCKET ANSWER GOES WITH THE NOTE -----------------------
+# The step did not sound, so nothing answers it. The strike callback is
+# what feeds the hockets, so skipping the strike skips the answer - this
+# is the assertion that says so rather than trusting it.
+#
+# ANSWERS all the way RIGHT is the sequence only, so the KEY itself is
+# not answered and strikes_hock counts the sequencer's answers alone.
+tap ARP
+wait 60
+tapkey b1
+wait 60
+expect hockmode 1
+turn K3 10
+wait 300
+tap HOME
+wait 60
+tap SEQ
+wait 60
+expect listpage 0
+expect seqbar1 -1
+probe_zero
+tap PLAY
+wait 150
+tap REC
+wait 100
+expect seqadding 1
+tapkey w4
+wait 40
+expect seqbar1 4
+expect strikes_hock 0
+wait 1200
+expect strikes_seq 0
+expect strikes_hock 0
+wait 4000
+expect strikes_seq 1
+expect strikes_hock >0
+tap PLAY

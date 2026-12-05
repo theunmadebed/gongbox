@@ -1,0 +1,443 @@
+# EVERY WAIT BEFORE AN fbdump IS AT LEAST 600 ms, and earlier versions of
+# this sheet had several that were not. `fbdump` writes the FRAME
+# BUFFER, which only changes when the app blits - so a dump taken 80 ms after
+# a key can show the page as it was BEFORE that key. It did: the reverb
+# page's DECAY read "0.0s" in a dump while the app's own state said 7.3
+# seconds, and the panel was simply a frame behind. The page redraws four
+# times a second, so 600 ms is two redraws' worth.
+#
+# A SHOT OF EVERY PAGE THE POOL APP DRAWS.
+#
+# A screenshot of EVERY page of the image, as one sheet,
+# named by page, so they can be reviewed side by side - which is what the
+# sheet is for.
+#
+# `fbdump NAME.raw` writes the 240 x 240 RGB565 the panel's own controller is
+# handed, and tools/page_sheet.py turns the lot into one sheet. The names are
+# numbered in the order a player meets them so the sheet reads in that order.
+#
+# EVERY LABELLED DUMP ASSERTS ITS PAGE FIRST.
+#
+# Panel 11 was the MAIN page under a label saying it was Sequence page 1,
+# twice: the fix was to count taps, and then a third Sequence page was
+# added, which made the count wrong again.
+# Counting button presses is the fault. `expect` works in any script, so the
+# page is now asserted before the shutter, and a sheet that has wandered
+# fails instead of printing a picture of the wrong screen.
+#
+# THE HOCKET PAGES ARE ASSERTED - see 14 below. What follows
+# is the note as it stood when each hocket was a single page.
+#
+# ui.list_page is NOT asserted on the Main page or the two hocket pages:
+# those do not page, so what it holds there is whatever the last paged page
+# left behind, and pinning it would be pinning a leftover.
+#
+# A SEQUENCE IS RECORDED FIRST, because three of these pages look different
+# with a pattern in them and an empty instrument is not the state worth
+# reviewing: the step count, FULL, STEPS and ROTATE all need something to
+# count.
+
+wait 800
+
+# 01 the Main page as it powers up
+expect pageview 0
+fbdump 01-main.raw
+
+# 02 a knob mid-turn: the overlay that covers the page while a knob moves
+turn K1 +3
+wait 600
+fbdump 02-main-knob-turned.raw
+wait 1200
+
+# 03 a LEFT-hand knob mid-turn - TEMPO, WIDTH and ROOT share one overlay
+turn SELECT +3
+wait 600
+fbdump 03-main-left-knob.raw
+wait 1200
+
+# 04 HUMAN on the Main page's black keys
+tapkey b4
+wait 600
+expect pageview 0
+fbdump 04-main-human.raw
+
+# 05 the Sequence page with nothing recorded
+tap SEQ
+wait 600
+expect pageview 1
+expect listpage 0
+fbdump 05-sequence-empty.raw
+tap HOME
+wait 60
+
+# ---- and now a pattern, so the rest of the pages have something to show
+# REC is a tap and only works on the Sequence page, which
+# the line above has just left. Without this the pattern was never recorded and
+# every picture from 06 on showed an EMPTY sequencer.
+tap SEQ
+wait 60
+tap REC
+tapkey w0
+tapkey w2
+tapkey w4
+tapkey w5
+tapkey w7
+tapkey w9
+tapkey w11
+tapkey w12
+tap REC
+wait 200
+tap HOME
+wait 80
+
+# 06 the Sequence page, stopped, with eight steps
+tap SEQ
+wait 600
+expect pageview 1
+expect listpage 0
+fbdump 06-sequence-stopped.raw
+
+# 07 the same, playing
+tap PLAY
+wait 600
+expect pageview 1
+expect listpage 0
+fbdump 07-sequence-playing.raw
+
+# 08 and transposed, which it only says when it is away from home
+tapkey b8
+wait 600
+expect pageview 1
+expect listpage 0
+fbdump 08-sequence-transposed.raw
+tapkey b5
+wait 80
+
+# 09 the Sequence page's second page: STEPS, DENSITY, ROTATE, HUMAN and the
+#    nine directions. The fourth knob was ACCENT and is
+#    HUMAN now; the accent has a page of its own below.
+tap SEQ
+wait 600
+expect pageview 1
+expect listpage 1
+fbdump 09-sequence-page2.raw
+
+# 10 a direction that is not Forward, which the page names on both its pages
+tapkey b7
+wait 600
+expect pageview 1
+expect listpage 1
+fbdump 10-sequence-page2-shuffle.raw
+# AND IT IS THREE TAPS.
+#
+# Panel 11 once showed the MAIN page under a label saying it was
+# Sequence page 1, and fixed it by tapping SEQ twice: the button cycled page
+# 1 -> page 2 -> Main, so one tap from page 2 landed on Main. THEN THE SAME
+# A THIRD SEQUENCE PAGE WAS ADDED (the accent), which made it page
+# 1 -> 2 -> 3 -> Main - so two taps from page 2 landed on Main again, and
+# panel 11 was the Main page a second time. The fix and the thing that broke
+# it were in the same round.
+#
+# COUNTING TAPS IS THE FAULT, not the number. So the page is ASSERTED before
+# it is dumped: `expect` works in any script, and a sheet that navigates by
+# counting button presses will be wrong again the next time a page is added.
+# Every labelled dump below that claims a particular page now says so.
+tap SEQ
+wait 80
+tap SEQ
+wait 80
+tap SEQ
+wait 600
+expect pageview 1
+expect listpage 0
+fbdump 11-sequence-page1-named-direction.raw
+tap HOME
+wait 80
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+tapkey b0
+wait 60
+
+# ---- THE THIRD SEQUENCE PAGE, THE ACCENT
+# EIGHT SHAPES AND FOUR KNOBS. b4 was Ramp up and is Ramp
+# down now - five of the eleven collapsed into Pulse and Last - so the shot
+# that is NAMED ramp-up taps b3. A shot whose name says one thing and whose
+# picture shows another is worse than no shot.
+# 12 the accent page as it powers up: shape Off, AMOUNT 50, SPAN ALL,
+#    COLOUR 50, HOCKET 100
+tap SEQ
+wait 600
+expect pageview 1
+expect listpage 2
+expect accspan 17
+expect acccol 50
+expect acchock 100
+fbdump 12-sequence-page3-accent-off.raw
+
+# 13 and with a shape picked, so the lit tine and the brighter key show
+tapkey b3
+wait 600
+expect pageview 1
+expect listpage 2
+expect seqaccent 3
+fbdump 13-sequence-page3-ramp-up.raw
+
+# 13b Pulse at a SPAN of 5, which is the page saying all four
+#    of its numbers at once - and the one reading that is a word and not a
+#    number is ALL, so a span that is a count has to be shown as well
+tapkey b1
+turn K2 -40
+turn K2 +3
+turn K3 -16
+turn K4 -30
+# 1200 AND NOT 600. The big overlay a player reads WHILE turning a knob
+# stays up for TURNED_MS, which is 900 - so a dump at 600 is a picture of
+# that overlay and not of the page. The first version of this shot came
+# back as a 60 px "40%" with the word HOCKET over it, which is a true
+# picture of something and not of what the file says it is.
+wait 1200
+expect seqaccent 1
+expect accspan 5
+expect acccol 18
+expect acchock 40
+fbdump 13b-sequence-page3-pulse-span5.raw
+turn K2 +40
+turn K3 +16
+turn K4 +30
+wait 100
+tapkey b0
+wait 80
+tap SEQ
+wait 60
+tap HOME
+wait 60
+tap PLAY
+wait 200
+
+# 14 Hocket A
+#
+# `expect listpage 0` IS HERE. The note at the top of this file
+# said list_page is not asserted on the hocket pages, which was true when each
+# hocket was one page; they have two each, so an unasserted list_page is
+# exactly how 15-hocket-2.raw once became a picture of the wrong page.
+# Every hocket dump below says which of the four it is.
+tap ARP
+wait 600
+expect pageview 2
+expect listpage 0
+fbdump 14-hocket-1.raw
+
+# AND THIS WAS WRONG BEFORE THE ACCENT PAGE WAS ADDED.
+#
+# ARP steps FOUR pages - Hocket 1, Hocket 1 ANSWER,
+# Hocket 2, Hocket 2 ANSWER - and this file still took two taps to reach
+# Hocket 2. So `expect pageview 8` failed and 15-hocket-2.raw was a picture
+# of Hocket 1's ANSWER page under Hocket 2's name.
+#
+# NOTHING SAID SO, because this file was left out of the suite as "not a
+# test". It is the only thing that can catch a sheet showing the wrong page,
+# which is precisely what it caught here, a round late. It is in the suite
+# now - see firmware/tools/run_pool_tests.sh.
+#
+# 14b HOCKET A's ANSWER page: OCTAVE, SHIFT, CHANCE and REPEATS at the
+#     values that make a hocket what it was.
+#
+# and it carries THE SAME ELEVEN MODE TINES as the page
+# before it now, which is what this dump is for - the tines being absent here
+# is what an earlier sheet showed.
+tap ARP
+wait 600
+expect pageview 2
+expect listpage 1
+expect hockoct 0
+expect hockchance 100
+fbdump 14b-hocket-1-answer.raw
+
+# 15 Hocket B
+tap ARP
+wait 600
+expect pageview 8
+expect listpage 0
+fbdump 15-hocket-2.raw
+
+# 15b and HOCKET B's own ANSWER page
+tap ARP
+wait 600
+expect pageview 8
+expect listpage 1
+expect hock2oct 0
+expect hock2chance 100
+fbdump 15b-hocket-2-answer.raw
+tap HOME
+wait 60
+
+# 16 the reverb page, off. This is also the page
+#    where EDIT clears the peak holds, which is the job SAVE gave up.
+tap FX
+wait 600
+expect pageview 3
+expect listpage 0
+fbdump 16-reverb-off.raw
+
+# 17 and on Hall
+tapkey b4
+wait 600
+expect pageview 3
+expect listpage 0
+fbdump 17-reverb-hall.raw
+
+# 17b ECHO, the sixth key, with the knobs reading what they
+#     mean there - PREDELAY the echo time in milliseconds and DECAY a count
+#     of repeats where every other program reads an RT60 in seconds
+tapkey b5
+wait 1200
+expect pageview 3
+expect listpage 0
+expect revprog 5
+knob_is 2 10ms
+knob_is 1 9 reps
+fbdump 17b-reverb-echo.raw
+
+# 17c and at a middling echo time, so the page shows a number worth reading
+turn K3 +25
+wait 1200
+expect revpms 505
+knob_is 2 505ms
+fbdump 17c-reverb-echo-505ms.raw
+turn K3 -25
+wait 200
+tapkey b0
+wait 200
+tap HOME
+wait 60
+
+# 16 the sound page: the eleven voices, the Main four knobs
+tap SEL
+wait 600
+expect pageview 4
+expect listpage 0
+fbdump 18-sound-page1.raw
+
+# 17 its second page: the same eleven, the four shaping knobs
+tap SEL
+wait 600
+expect pageview 4
+expect listpage 1
+fbdump 19-sound-page2.raw
+tap SEL
+wait 60
+
+# 18-22 the scales, five pages of eleven
+tap ENV
+wait 600
+expect pageview 5
+expect listpage 0
+fbdump 20-scales-page1.raw
+tap ENV
+wait 600
+expect pageview 5
+expect listpage 1
+fbdump 21-scales-page2.raw
+tap ENV
+wait 60
+tap ENV
+wait 60
+tap ENV
+wait 600
+expect pageview 5
+expect listpage 4
+fbdump 22-scales-page5.raw
+tap ENV
+wait 60
+
+# 23-24 the layouts, two pages
+tap LFO
+wait 600
+expect pageview 6
+expect listpage 0
+fbdump 23-layout-page1.raw
+tap LFO
+wait 600
+expect pageview 6
+expect listpage 1
+fbdump 24-layout-page2.raw
+tap LFO
+wait 60
+
+# 25-26 global, and its second page - the LOAD readings
+tap GLO
+wait 600
+expect pageview 7
+expect listpage 0
+fbdump 25-global-page1.raw
+tap GLO
+wait 600
+expect pageview 7
+expect listpage 1
+fbdump 26-global-page2-load.raw
+tap GLO
+wait 60
+
+# ---- THE PRESETS PAGE, PART FULL
+#
+# Some slots full and some empty, which is the one
+# state worth reviewing: all empty shows only outlines and all full shows
+# only solids, and the sheet is for telling the two apart at a glance.
+#
+# 27 bank 1 as it is found: forty-four empty slots, eleven outlines
+tap HOME
+wait 60
+tap SAVE
+wait 700
+expect pageview 9
+expect listpage 0
+fbdump 27-presets-bank1-empty.raw
+
+# save into three of the eleven - hold a second each - so the page has
+# solids, outlines and one lit slot on it at once
+key b1 down
+wait 1300
+key b1 up
+wait 400
+key b4 down
+wait 1300
+key b4 up
+wait 400
+key b8 down
+wait 1300
+key b8 up
+wait 700
+
+# 28 three full, eight empty, and slot 9 the one last used
+expect pageview 9
+expect listpage 0
+fbdump 28-presets-bank1-part-full.raw
+
+# 29 a slot tapped: it loads, and the lit tine moves to it
+tapkey b1
+wait 700
+expect pageview 9
+expect listpage 0
+fbdump 29-presets-bank1-loaded.raw
+
+# 30 and bank 2, which is still empty - the banks are their own flash
+tap SAVE
+wait 700
+expect pageview 9
+expect listpage 1
+fbdump 30-presets-bank2-empty.raw
+tap SAVE
+wait 60
+tap SAVE
+wait 60
+tap SAVE
+wait 60
+
+# 31 and the Main page again with the sequence running and a hocket on, which
+#    is the state the instrument is actually played in
+tap HOME
+wait 600
+expect pageview 0
+fbdump 31-main-playing.raw

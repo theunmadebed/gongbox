@@ -1,0 +1,231 @@
+# THE HOCKET FOLLOWS THE OUTSIDE CLOCK, NOT THE TEMPO KNOB.
+#
+# The owner on 1.11: "hocket doesn't follow the tempo on external sync."
+#
+# WHY IT HAPPENS. The sequencer and the hocket keep time in two different
+# domains. The sequencer counts PULSES, and when the clock locks app_render()
+# hands it the clock's own rate with seq_set_den(clk.den). The hocket counts
+# FRAMES: delay_frames_h() asks step_frames(), which is
+# SR * 60 * STEP_T / (TEMPO * STEP_TICKS) - and TEMPO only ever arrived from
+# hock_set_tempo((int)gb.tempo), the KNOB. Nothing told the hocket what tempo
+# was actually being followed.
+#
+# THE ARITHMETIC THIS SCRIPT RESTS ON. Knob at its power-up 120, outside
+# clock at 60 - exactly half, so the two readings cannot be confused with
+# jitter:
+#
+#     a 1/16 step at the KNOB's 120 bpm   = 125 ms
+#     a 1/16 step at the CLOCK's 60 bpm   = 250 ms
+#     DELAY at its top is 8 halves, four steps
+#       -> timed by the knob:  500 ms
+#       -> timed by the clock: 1000 ms
+#
+# So a window from 650 to 950 ms is PAST the knob's answer and SHORT of the
+# clock's, and the whole check hangs on it: 0 strikes at 650 ms and 1 by
+# 1150 ms is the clock; anything else is the knob.
+#
+# HUMAN IS TURNED OFF for every timing assertion here. It moves an answer by
+# up to 8 per cent of its delay - 80 ms at the clock's thousand - which is
+# comfortably inside the window above, but a check that can be made exact
+# should be. Its own section turns it back on and asserts the band instead.
+
+listen
+wait 1600
+expect tempo 120
+
+# ---- follow an outside clock at half the knob's tempo ----------------
+tap GLO
+wait 100
+expect listpage 0
+tapkey 10
+wait 150
+expect clkext 1
+tap HOME
+wait 150
+clockrun 60
+wait 800
+expect clklocked 1
+# the knob has NOT moved: the unit follows 60 while its knob still says 120
+expect tempo 120
+
+# ---- HOCKET A, answering KEYS ---------------------------------------
+tap ARP
+wait 150
+tapkey b1
+wait 150
+expect hockmode 1
+turn K2 60
+wait 100
+expect hockdelay 5
+# HUMAN off, so the answer is exactly on the grid
+turn K4 -60
+wait 100
+expect hockhuman 0
+tap HOME
+wait 200
+
+tapkey w4
+wait 650
+# 650 ms: the KNOB's answer was due at 500. Nothing may have sounded.
+expect strikes_hock 0
+wait 500
+# 1150 ms: the CLOCK's answer was due at 1000. It must have.
+expect strikes_hock 1
+
+# ---- REPEATS are spaced by the clock too -----------------------------
+# Four answers at the clock's 1000 ms spacing: 1000, 2000, 3000, 4000.
+# At the knob's 500 they would all be over by 2000. REPEATS is K4 on the
+# hocket's SECOND page, so it is two ARP taps from home.
+tap ARP
+wait 120
+tap ARP
+wait 150
+expect listpage 1
+turn K4 40
+wait 100
+expect hockreps 3
+tap HOME
+wait 200
+
+tapkey w6
+wait 2200
+# 2200 ms: by the clock two have landed (1000, 2000). By the knob, all four
+# were over by 2000 - so 4 more strikes, not 2.
+expect strikes_hock 3
+wait 2300
+# 4500 ms: by the clock all four are in.
+expect strikes_hock 5
+
+# ---- THE HOCKET'S OWN SWING RIDES THE SAME STEP ----------------------
+# sw = fs * HSWING / 200 inside delay_frames_h, and fs is step_frames() - so
+# the swing is a SHARE of the step and has to scale with the followed tempo
+# like the delay itself. SWING is K2 on Sequence page 1.
+tap ARP
+wait 120
+tap ARP
+wait 150
+turn K4 -60
+wait 100
+expect hockreps 0
+tap SEQ
+wait 150
+expect listpage 0
+turn K2 40
+wait 120
+expect swing >0
+tap HOME
+wait 200
+
+tapkey w8
+wait 650
+# still the knob's window: nothing new
+expect strikes_hock 5
+wait 700
+expect strikes_hock >5
+
+# ---- AND THE HOCKET'S HUMAN IS A SHARE OF THE DELAY ------------------
+# jitter() scales the FRAME delay, so HUMAN moves an answer by up to 8 per
+# cent of it - 80 ms at the clock's thousand, 40 at the knob's five hundred.
+# Either way it may not land anywhere near 500. HUMAN is K4 on hocket page 1.
+tap SEQ
+wait 150
+turn K2 -40
+wait 120
+expect swing 0
+tap ARP
+wait 150
+expect listpage 0
+turn K4 25
+wait 100
+expect hockhuman >0
+tap HOME
+wait 200
+
+tapkey w10
+wait 880
+# 880 ms is short of the clock's 1000 less its 8 per cent. Nothing new yet.
+expect strikes_hock 6
+wait 450
+# and by 1330 it has landed
+expect strikes_hock 7
+
+# ---- HOCKET B: its own settings, the same conversion -----------------
+# Three ARP taps from home reach Hocket B's first page (pageview 8).
+tap ARP
+wait 120
+tap ARP
+wait 120
+tap ARP
+wait 150
+expect pageview 8
+expect listpage 0
+tapkey b1
+wait 150
+expect hock2mode 1
+turn K2 60
+wait 100
+turn K4 -60
+wait 100
+expect hock2human 0
+tap HOME
+wait 200
+
+tapkey w12
+wait 650
+# the knob's 500 has passed and Hocket B must not have answered
+expect strikes_hock2 0
+wait 500
+# the clock's 1000 has passed and it must have
+expect strikes_hock2 1
+
+# ---- A HOCKET ANSWERING THE SEQUENCE, not keys -----------------------
+# A four-step sequence at 1/16 is a 1000 ms lap on the clock's 60 bpm and a
+# 500 ms lap on the knob's 120. The FIRST step fires as PLAY lands, and its
+# answer is due four steps later - 1000 ms by the clock, 500 by the knob. So
+# the same window reads the same way, with no key touched.
+#
+# ANSWERS GOES TO SEQUENCE FIRST, and that is not tidiness: at its power-up
+# Both, the four keys played to RECORD the sequence are themselves answered,
+# and those answers land about a second later - inside the window this
+# section measures. The first draft read 12 where it wanted 7 for exactly
+# that reason. On Sequence, a key is not answered at all and the only
+# answers in the window are the sequence's own.
+tap ARP
+wait 150
+expect listpage 0
+turn K3 40
+wait 120
+expect hockanswers 2
+tap SEQ
+wait 150
+expect listpage 0
+tap REC
+wait 200
+expect recording 1
+tapkey w0
+wait 300
+tapkey w2
+wait 300
+tapkey w4
+wait 300
+tapkey w7
+wait 300
+tap REC
+wait 200
+expect recording 0
+expect seqlen 4
+
+tap PLAY
+wait 650
+# 650 ms after PLAY: the knob would have answered the first step at 500.
+#
+# THE BASELINE IS 8 AND NOT 7, and the reason is worth leaving here: the key
+# played to test HOCKET B above is answered by HOCKET A as well, because A
+# was still on Both at that point, and A's answer lands about a second later.
+# It is counted here. A baseline taken from the section above it, rather than
+# from what the whole script has actually struck, is how a check like this
+# quietly measures the wrong thing.
+expect strikes_hock 8
+wait 500
+# 1150 ms: the clock's answer to the first step is in.
+expect strikes_hock >8

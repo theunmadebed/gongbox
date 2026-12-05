@@ -1,0 +1,16 @@
+wait 600
+key w0 down
+key w0 up
+key w3 down
+key w3 up
+key w5 down
+key w5 up
+key w7 down
+key w7 up
+key w8 down
+key w8 up
+key w11 down
+key w11 up
+wait 300
+shot measure.png
+fbdump measure.raw

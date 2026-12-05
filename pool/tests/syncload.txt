@@ -1,0 +1,176 @@
+# NOTHING THE PANEL DOES MAY LOSE THE CLOCK.
+#
+# THE FAULT AS REPORTED: following a DAW over USB, turning a reverb knob
+# broke sync - and the hocket DELAY knob, and STRANGE, and any knob really -
+# and so did changing the layout. Changing scales did not. "Broke" means the
+# sequencer stops following and the screen says WAITING FOR CLOCK while the DAW
+# is still sending.
+#
+# WHAT THIS FILE CAN AND CANNOT SEE, said plainly at the top because it
+# matters more than anything below it.
+#
+# It drives the panel hard while a clock really is arriving, and it proves
+# that nothing the PANEL does - no knob, no list pick, no page change, under
+# load, with the sequence playing - makes the app give the clock up. That is
+# one half of the fault and it is the half that would live in app.c.
+#
+# It CANNOT see the other half. On the unit, USB MIDI reaches the app only
+# through usb_poll(), which the timer interrupt runs only on a tick that
+# finds the render flag low. There is no usb_poll on the Mac and no timer
+# interrupt: the host hands the app its MIDI directly. So a clock starved by
+# a render is invisible here and always will be. That is what the POLL
+# reading on the Load page is for.
+#
+# THE CLOCK MUST FREE-RUN, which is why "clockrun" exists. "clock N" blocks
+# the script for N intervals, so a knob turn under it is a silent clock gap
+# of the script's own making and every run would "reproduce" the fault for a
+# reason that has nothing to do with the firmware.
+#
+# No inline comments: the script reader takes them as arguments.
+
+wait 600
+listen
+wait 100
+
+# ---- Clock ext, a pattern, and a clock that keeps coming --------------
+tap GLO
+wait 60
+tapkey 10
+wait 200
+expect clkext 1
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 40
+tapkey w2
+wait 40
+tapkey w4
+wait 40
+tapkey w5
+wait 40
+tapkey w7
+wait 40
+tapkey w9
+wait 40
+tap REC
+wait 200
+expect seqlen 6
+clockrun 119
+wait 2000
+expect clklocked 1
+expect clkbpm 119
+tap PLAY
+wait 2000
+expect seqplaying 1
+
+# ---- THE BUSY CASE: keys over the top of the sequence, both hockets ---
+tap ARP
+wait 100
+tapkey b1
+wait 100
+tap ARP
+wait 100
+tapkey b3
+wait 100
+tap HOME
+wait 200
+strum 0 15
+wait 400
+strum 0 15
+wait 400
+expect seqplaying 1
+expect clklocked 1
+unsaid WAITING FOR CLOCK
+
+# ---- EVERY REVERB KNOB, while it follows ------------------------------
+tap FX
+wait 200
+turn K1 +20
+turn K2 -15
+turn K3 +30
+turn K4 -25
+wait 600
+expect seqplaying 1
+expect clklocked 1
+unsaid WAITING FOR CLOCK
+
+# ---- THE HOCKET DELAY KNOB ---------------------------------------------
+tap ARP
+wait 200
+turn K2 +4
+turn K2 -3
+wait 600
+expect seqplaying 1
+expect clklocked 1
+unsaid WAITING FOR CLOCK
+
+# ---- STRANGE ----------------------------------------------------------
+tap HOME
+wait 200
+turn K4 +40
+turn K4 -40
+wait 600
+expect seqplaying 1
+expect clklocked 1
+unsaid WAITING FOR CLOCK
+
+# ---- THE LAYOUT --------------------------------------------------------
+tap LFO
+wait 200
+tapkey b3
+wait 300
+tapkey b7
+wait 300
+tap LFO
+wait 200
+tapkey b2
+wait 400
+expect seqplaying 1
+expect clklocked 1
+unsaid WAITING FOR CLOCK
+
+# ---- AND THE SCALE, which he says does NOT break it --------------------
+tap HOME
+wait 100
+tap ENV
+wait 200
+tapkey b4
+wait 300
+tap ENV
+wait 200
+tapkey b6
+wait 400
+expect seqplaying 1
+expect clklocked 1
+unsaid WAITING FOR CLOCK
+
+# ---- AND IT NEVER DRIFTED ----------------------------------------------
+# clkerr is the phase error in pulses, 1,904 a second at 119 bpm. Through
+# every turn, pick and page change above it must still be a handful - a
+# follower that stayed locked but walked away from the sender is no better
+# than one that gave up.
+tap HOME
+wait 1500
+expect clklocked 1
+expect clkbpm 119
+expect clkerr <40
+expect seqplaying 1
+unsaid WAITING FOR CLOCK
+# AND THE PULSES ARE ALL THERE, which is the assertion that has teeth.
+#
+# clkerr and clklocked are both too forgiving to be guards: a follower that
+# gives the clock up RECOVERS within two clocks, 42 ms, so by the time any
+# settling wait is over it is locked again with the error back at zero and
+# nothing to see. Measured: with clk_forget() wired into the layout pick,
+# every assertion in this file still passed.
+#
+# seqpulse is the count of sixteenth-pulses the sequencer has run, 1,904 a
+# second at 119 bpm, and it does NOT advance while the follower is unlocked.
+# So a momentary give-up costs pulses and they never come back. The window is
+# +-80 on 50,530, which is a twentieth of a second of music; one forgotten
+# clock costs about 40.
+expect seqpulse >50450
+expect seqpulse <50610
+clockrun off

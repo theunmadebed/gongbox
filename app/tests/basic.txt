@@ -1,0 +1,187 @@
+# Gongbox's own checks in the simulator: the panel, the five held pages, the knobs.
+wait 600
+expect voice 0
+expect wave 0
+expect layout 0
+expect tuning 0
+expect a432 0
+expect partials 8
+expect key -1
+tapkey w8
+wait 50
+expect key 8
+# a black key does nothing with no page up
+tapkey b4
+wait 50
+expect wave 0
+# SOUND on ENV
+press ENV
+wait 50
+expect page 1
+tapkey b4
+wait 50
+expect wave 1
+tapkey b1
+wait 50
+expect voice 1
+release ENV
+wait 50
+expect page 0
+# LAYOUT on LFO: nine, and the last two keys do nothing
+press LFO
+wait 50
+expect page 2
+tapkey b5
+wait 50
+expect layout 5
+tapkey b10
+wait 50
+expect layout 5
+release LFO
+wait 50
+# TUNING on SEL
+press SEL
+wait 50
+expect page 3
+tapkey b9
+wait 50
+expect tuning 9
+tapkey b10
+wait 50
+expect tuning 10
+release SEL
+wait 50
+# GLOBAL on GLO: 440 / 432, an unused key, then PARTIALS
+press GLO
+wait 50
+expect page 4
+tapkey b1
+wait 50
+expect a432 1
+tapkey b3
+wait 50
+expect partials 4
+tapkey b2
+wait 50
+expect partials 4
+expect a432 1
+tapkey b4
+wait 50
+expect partials 8
+tapkey b0
+wait 50
+expect a432 0
+release GLO
+wait 50
+# HOME HELD IS THE TONE PAGE (page 5), and it offers nothing on the
+# black keys - that is the rule, not an omission. The panel has one rule now:
+# only HOME changes what the KNOBS do, and the four menu buttons change only what
+# the BLACK KEYS do. Nothing does both.
+press HOME
+wait 50
+expect page 5
+tapkey b10
+wait 50
+expect page 5
+release HOME
+wait 50
+expect page 0
+# A MENU BUTTON DOES NOT MOVE THE KNOBS any more. K1 is LEVEL, from its top of
+# 100, and it stays LEVEL while LFO and then ENV are held - ENV is the one that
+# used to move it, so it is the one worth asking about.
+turn K1 -5
+wait 50
+expect knob0 90
+press LFO
+wait 50
+turn K1 -5
+wait 50
+expect knob0 80
+expect knob4 96
+release LFO
+wait 50
+press ENV
+wait 50
+turn K1 -8
+wait 50
+expect knob0 64
+expect knob4 96
+release ENV
+wait 50
+# AND HOME DOES. K1 becomes CUTOFF, which is knob 4 and starts at its top of 96.
+# A knob never jumps: LEVEL is still where it was left at 64 when the knob goes
+# back to it, and CUTOFF picks up from 96 rather than from LEVEL's position.
+press HOME
+wait 50
+turn K1 -8
+wait 50
+expect knob4 80
+expect knob0 64
+release HOME
+wait 50
+turn K1 -2
+wait 50
+expect knob0 60
+expect knob4 80
+# the white keys still play while a page is up
+press SEL
+wait 50
+tapkey w3
+wait 50
+expect key 3
+release SEL
+wait 50
+tap OCT+
+wait 50
+expect oct 1
+turn SELECT 10
+wait 50
+expect tempo 130
+turn ALGO 3
+wait 50
+expect root 48
+# ROOT stops at A0 and C8 instead of wrapping its int8_t
+turn ALGO 100
+wait 50
+expect root 108
+turn ALGO -200
+wait 50
+expect root 21
+turn ALGO 24
+wait 50
+expect root 45
+# RECAST, on EDIT
+expect recasts 0
+tap EDIT
+wait 50
+expect recasts 1
+# and this is the normal build, not the measuring one
+expect measure 0
+leds
+
+#  THE BOOT GUARD. A page button and a black key reported together
+#  are a menu pick, and the unit came up from an OTA restart with eight gongs
+#  sounding and the TUNING menu moved from Minor pentatonic to In-sen on its own.
+#  Nothing had sent that - the remote's virtual keys are zero at a fresh boot -
+#  so the matrix itself reported the closures. Nothing is acted on now until the
+#  panel has been seen entirely at rest. Held across a restart, ENV must not open
+#  a page and b4 must not reach the menu.
+press ENV
+key b4 down
+reboot
+wait 50
+expect page 0
+expect key -1
+#  let go: the panel reads clear, and from then on it plays
+key b4 up
+release ENV
+wait 50
+tapkey w3
+wait 50
+expect key 3
+press ENV
+wait 50
+expect page 1
+release ENV
+wait 50
+expect page 0

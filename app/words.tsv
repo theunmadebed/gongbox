@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Gongbox's words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
+# url: https://example.invalid/gongbox/words/
+GONGBOX	gongbox
+STRANGE	strangeness
+KEYTRACK	key tracking
+BRIGHT	brightness
+DAMP	damping
+CUTOFF	cut-off

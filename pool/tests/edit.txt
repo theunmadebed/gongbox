@@ -1,0 +1,203 @@
+# EDIT SAYS WHAT IT DID.
+#
+# THE RULE: when EDIT is pressed, one short line shows for about a second,
+# naming what changed on that page - and a message shows only when something
+# the player can hear or see actually changed (on Sequence page 3, only when
+# the shape is Shuffle).
+#
+# WHAT EDIT DOES ON EACH PAGE, which is the other half of the rule and
+# is written out here because this file is where it is checked:
+#
+#   Global page 2 (the load readings)  peaks_reset()           said NOTHING
+#   Scales, the Mix page               re-deals the eleven     "MIX ..."
+#   Sequence page 3 (the accent)       re-rolls acc_seed and   "RECAST ..."
+#                                      seq_recast_accent()
+#   Sequence page 2                    re-rolls den_seed and   "RECAST ..."
+#                                      BOTH the density drops
+#                                      AND the shuffle order
+#   everywhere else                    a new alloy             "RECAST ..."
+#
+# ONE PRESS ON SEQUENCE PAGE 2 DEALS BOTH, and it is worth saying: the
+# Shuffle order is on the SAME seed as the density drops,
+# "because both are what this page rolls and one seed drives them". So the
+# line names whichever of the two can be heard - the order only matters on the
+# Shuffle direction, the drops only below DENSITY 100.
+#
+# THE WORDS ARE CHECKED WITH `said`, not with an expect handle, because a
+# handle carries one word and these are phrases. `flashon` answers the other
+# question - whether a line appeared AT ALL - which is the rule about only
+# saying something when something changed.
+
+listen
+wait 400
+
+# TWO OF THE WORDS THIS FILE WATCHES WERE RENAMED:
+# Main's "NEW OVERTONES" is now "NEW METAL" and the Mix page's "NEW MIX" is
+# now "NEW SCALES". Only the words moved - the same key on the same page does
+# the same thing. That the OLD words are gone is asserted in dials10.txt,
+# which is where a rename that only half happened would be caught.
+
+# ---- MAIN: NEW METAL -----------------------------------------------
+tap HOME
+wait 60
+tap EDIT
+wait 100
+expect flashon 1
+said NEW METAL
+# and it is gone again after its second
+wait 1400
+expect flashon 0
+
+# ---- SOUND: the same, because the alloy is what EDIT deals there ----
+tap SEL
+wait 80
+tap EDIT
+wait 100
+expect flashon 1
+said NEW METAL
+tap HOME
+wait 1400
+
+# ---- THE PRESETS PAGE: "anywhere not listed" -----------------------
+tap SAVE
+wait 200
+tap EDIT
+wait 100
+said NEW METAL
+tap SAVE
+tap SAVE
+tap SAVE
+tap SAVE
+wait 100
+tap HOME
+wait 1400
+
+# ---- GLOBAL PAGE 2: PEAKS CLEARED, and it said nothing before ------
+tap GLO
+wait 60
+expect listpage 0
+tap GLO
+wait 60
+expect listpage 1
+tap EDIT
+wait 100
+expect flashon 1
+said PEAKS CLEARED
+tap HOME
+wait 1400
+
+# ---- SCALES, THE MIX PAGE: NEW SCALES ------------------------------
+# six pages and Mix is the last, which mix.txt also asserts
+tap ENV
+wait 60
+expect listpages 6
+expect listpage 0
+tap ENV
+wait 50
+tap ENV
+wait 50
+tap ENV
+wait 50
+tap ENV
+wait 50
+tap ENV
+wait 60
+expect listpage 5
+tap EDIT
+wait 100
+expect flashon 1
+said NEW SCALES
+tap HOME
+wait 1400
+
+# ---- SEQUENCE PAGE 2, DENSITY 100, FORWARD: NOTHING IS SAID --------
+# This is the rule, and it is the case the rule exists for. At DENSITY 100
+# every step plays, so re-rolling which steps drop changes nothing that can
+# be heard; and the shuffle ORDER is read by one direction out of nine.
+tap SEQ
+wait 60
+expect listpage 0
+tap SEQ
+wait 60
+expect listpage 1
+expect seqdensity 100
+expect seqdir 0
+# the log is cleared by any said/unsaid, so this both clears it and states
+# the thing that must be true before the press
+unsaid NEW
+tap EDIT
+wait 150
+expect flashon 0
+unsaid NEW
+
+# ---- DENSITY BELOW 100: NEW DENSITY --------------------------------
+turn K2 -20
+wait 150
+expect seqdensity 60
+tap EDIT
+wait 100
+expect flashon 1
+said NEW DENSITY
+wait 1400
+
+# ---- AND THE SHUFFLE DIRECTION WINS: NEW SHUFFLE -------------------
+# Black key 7 is Shuffle, and the key handler names it - so this ties the
+# SEQDIR_SHUFFLE 7 in app.c to the word on the screen rather than trusting
+# the constant.
+tapkey 17
+wait 150
+expect seqdir 7
+said Shuffle
+tap EDIT
+wait 100
+expect flashon 1
+said NEW SHUFFLE
+wait 1400
+
+# back to Forward for what follows
+tapkey 1
+wait 100
+expect seqdir 0
+said Forward
+
+# ---- SEQUENCE PAGE 3, SHAPE OFF: NOTHING IS SAID -------------------
+# The condition above. The seed is still re-rolled - it costs nothing - but
+# the scatter it deals is read by one shape out of eleven, so on Off a press
+# changes nothing a player can hear.
+tap SEQ
+wait 60
+expect listpage 2
+expect seqaccent 0
+unsaid NEW
+tap EDIT
+wait 150
+expect flashon 0
+unsaid NEW
+
+# ---- SHAPE SHUFFLE: NEW ACCENTS ------------------------------------
+# The EIGHTH black key of the accent page is Shuffle - it
+# was the eleventh - and the handler names it
+tapkey 17
+wait 150
+expect seqaccent 7
+said Shuffle
+tap EDIT
+wait 100
+expect flashon 1
+said NEW ACCENTS
+wait 1400
+
+# ---- AND EVERY LINE FITS ON THE SCREEN -----------------------------
+# The longest of them is the teach line at 35 characters; draw_flash()
+# steps down through three faces to fit, and 232 is the 240 less a 4 px
+# margin each side. A line added later that does not fit is what
+# this catches.
+tap GLO
+wait 60
+tapkey 25
+wait 200
+expect flashon 1
+said HOLD 3 SECONDS TO ERASE ALL PRESETS
+expect flashw <233
+tap HOME
+wait 1400

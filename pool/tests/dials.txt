@@ -1,0 +1,501 @@
+# EVERY DIAL'S DRAWN SWEEP MATCHES ITS KNOB'S REAL RANGE.
+#
+# THE FAULT AS REPORTED: some dials run 0 to 100 but the drawn arc
+# covers about an eighth of the dial. So every dial on every page is audited:
+# the drawn sweep must match the knob's real range.
+#
+# WHAT WAS WRONG, and it was one page with all four of its knobs wrong: the
+# SOUND page. knob_value() read gb.shape_knob[k] for it, but knob_pos() had
+# no case for PG_SOUND at all, so the ARC fell through to gb.knob[k] over
+# KNOB_STEPS[k] - the Main knobs. At Celesta's home that pinned the four arcs
+# at 55 %, 25 %, 50 % and 4 % of the sweep whatever FOLD, LEAN, HALF and GRIT
+# were set to. GRIT reading 100 with its arc at a twenty-fifth is the "about
+# an eighth" that was reported.
+#
+# HOW THIS CATCHES IT. dialpct1..4 report what dial() is actually handed -
+# knob_pos()'s v over its steps - so driving a knob to each end and requiring
+# 0 and 100 compares the arc against the knob, which is the only thing that
+# finds a number and an arc reading two different variables. 200 detents is
+# more than any knob's range (the widest is DECAY at 120 steps, 2 a detent),
+# so every "turn 200" lands on the clamp.
+
+wait 600
+
+# ---- THE MAIN PAGE: DECAY, DAMP, TILT, STRANGE ------------------------
+turn K1 -200
+turn K2 -200
+turn K3 -200
+turn K4 -200
+wait 60
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+turn K1 +200
+turn K2 +200
+turn K3 +200
+turn K4 +200
+wait 60
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+
+# ---- THE SOUND PAGE'S SECOND PAGE: FOLD, LEAN, HALF, GRIT -------------
+# This is the page that was wrong, and THE ORDER OF THESE TWO HALVES IS WHAT
+# MAKES THE CHECK BITE. The first draft drove the Main four to their maximum
+# and then the shaping four to theirs, and it PASSED on the broken code -
+# because with gb.knob[] at full the wrong arc read 100 as well. So the Main
+# four are left at the OPPOSITE end from the shaping four each time, and only
+# a dial reading the right variable can be right.
+#
+# The Main four are at their MAXIMUM here, from the block above.
+tap SEL
+wait 60
+tap SEL
+wait 60
+expect listpage 1
+# the shaping four to their MINIMUM. A dial reading gb.knob[] would say 100.
+turn K1 -200
+turn K2 -200
+turn K3 -200
+turn K4 -200
+wait 60
+expect fold 0
+expect grit 0
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+# now the other way round: the Main four to their MINIMUM, on page 1...
+tap SEL
+wait 60
+tap SEL
+wait 60
+expect listpage 0
+turn K1 -200
+turn K2 -200
+turn K3 -200
+turn K4 -200
+wait 60
+# ...and the shaping four to their MAXIMUM, on page 2. A dial reading
+# gb.knob[] would say 0. Before the fix these read 55, 25, 50 and 4 at the
+# voice's home and 0 here.
+tap SEL
+wait 60
+expect listpage 1
+turn K1 +200
+turn K2 +200
+turn K3 +200
+turn K4 +200
+wait 60
+expect fold 100
+expect lean 100
+expect half 100
+expect grit 100
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+tap HOME
+wait 60
+
+# ---- THE REVERB PAGE: MIX, DECAY, PREDELAY, TONE ----------------------
+tap FX
+wait 60
+turn K1 -200
+turn K2 -200
+turn K3 -200
+turn K4 -200
+wait 60
+expect dialpct1 0
+expect dialpct4 0
+turn K1 +200
+turn K2 +200
+turn K3 +200
+turn K4 +200
+wait 60
+expect revmix 100
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+tap HOME
+wait 60
+
+# ---- THE SEQUENCE PAGE: LEVEL, SWING, RATE, OCTAVE --------------------
+tap SEQ
+wait 60
+expect listpage 0
+turn K1 -200
+turn K2 -200
+turn K3 -200
+turn K4 -200
+wait 60
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+turn K1 +200
+turn K2 +200
+turn K3 +200
+turn K4 +200
+wait 60
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+tap HOME
+wait 60
+
+# ---- HOCKET 1 and HOCKET 2: LEVEL, DELAY, ANSWERS, HUMAN --------------
+# ARP walks four pages - Hocket 1, its
+# ANSWER page, Hocket 2, its ANSWER page - so reaching Hocket 2's FIRST
+# page takes two more taps, and the ANSWER pages get their own sweep below.
+tap ARP
+wait 60
+expect listpage 0
+turn K1 +200
+turn K2 +200
+turn K3 +200
+turn K4 +200
+wait 60
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+# the ANSWER page: OCTAVE, SHIFT, CHANCE, REPEATS, every one to its top
+tap ARP
+wait 60
+expect listpage 1
+turn K1 +200
+turn K2 +200
+turn K3 +200
+turn K4 +200
+wait 60
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+turn K1 -200
+turn K2 -200
+turn K3 -200
+turn K4 -200
+wait 60
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+tap ARP
+wait 60
+expect listpage 0
+turn K1 +200
+turn K2 +200
+turn K3 +200
+turn K4 +200
+wait 60
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+tap HOME
+wait 60
+
+# ---- EVERY DIAL'S ARC FOLLOWS ITS OWN KNOB ---------------------------
+#
+# Sequence page 2's HUMAN dial was reported "stuck high and not moving" while
+# the number and the timing followed the hand. knob_pos() - which the ARC is
+# drawn from - still read gb.seq_accent over a sweep of 3, which is what
+# was put there when that knob WAS the accent; making it HUMAN moved
+# knob_turn() and knob_value() and not knob_pos().
+# With a shape picked past the third, the arc pinned at full.
+#
+# AMOUNT on Sequence page 3 had NO CASE AT ALL, so its arc fell through and
+# drew the sequence LEVEL. Same fault, one page along, same round.
+#
+# THIS IS THE GENERIC CHECK, and it needs to know nothing about what any
+# knob means: turn it to the bottom and the arc must read 0; turn it to the
+# top and the arc must read 100. A dial reading a different variable cannot
+# do both - it either does not move, or it pins. `dialpct N` is the arc's
+# own percentage, taken from knob_pos(), which is what the dial draws.
+#
+# Every page with knobs of its own is here. The pages that borrow the Main
+# four (Scales, Layout, Global, Presets) are the Main page's dials and are
+# covered by it.
+
+wait 800
+
+# ---- MAIN: DECAY, DAMP, TILT, STRANGE -------------------------------
+tap HOME
+wait 300
+turn K1 -80
+turn K2 -60
+turn K3 -70
+turn K4 -70
+wait 400
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+turn K1 +80
+turn K2 +60
+turn K3 +70
+turn K4 +70
+wait 400
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+
+# ---- SEQUENCE PAGE 1: LEVEL, SWING, RATE, OCTAVE --------------------
+tap SEQ
+wait 300
+turn K1 -60
+# One click is one unit, not two.
+# SWING is 0..75 and one a click, so it takes 75 to cross it, not 50.
+turn K2 -75
+turn K3 -4
+turn K4 -6
+wait 400
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+turn K1 +60
+turn K2 +75
+turn K3 +4
+turn K4 +6
+wait 400
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+
+# ---- SEQUENCE PAGE 2: STEPS, DENSITY, ROTATE, HUMAN -----------------
+# A pattern is needed first: STEPS and ROTATE sweep the RECORDED length, and
+# with nothing recorded their sweep is 1 and the arcs say nothing.
+tap HOME
+wait 60
+# REC is a tap and only works on the Sequence
+# page, so the page is opened first. It used to open it itself.
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 40
+tapkey w2
+wait 40
+tapkey w4
+wait 40
+tapkey w6
+wait 40
+tapkey w7
+wait 40
+tapkey w9
+wait 40
+tapkey w11
+wait 40
+tapkey w12
+wait 40
+tap REC
+wait 200
+expect seqlen 8
+# HOLDING REC OPENS PAGE ONE, whichever page it was on, which is the rule -
+# so the walk to page 2 starts from there and not from wherever this script
+# happened to be. Counting taps from an unknown page is how the first draft
+# of this block landed on page 3 and measured the wrong four dials.
+expect listpage 0
+tap SEQ
+wait 400
+expect listpage 1
+
+# THE BOTTOM of all four
+turn K1 -20
+turn K2 -60
+turn K3 -20
+turn K4 -60
+wait 500
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+# THE TOP of all four
+turn K1 +20
+turn K2 +60
+turn K3 +20
+turn K4 +60
+wait 500
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+# AND HUMAN'S ARC MOVES WITH ITS OWN NUMBER, which is the fault itself:
+# halfway down the knob, both the value and the arc are at 50.
+turn K4 -25
+wait 400
+expect seqhuman 50
+expect dialpct4 50
+
+# ---- SEQUENCE PAGE 3: ALL FOUR KNOBS DO SOMETHING ------------------
+# It was AMOUNT and three with no job, whose arcs were a flat 0 however hard
+# they were turned. SPAN, COLOUR and HOCKET are on those three.
+tap SEQ
+wait 400
+expect listpage 2
+turn K1 -60
+wait 400
+expect seqaccamt 0
+expect dialpct1 0
+turn K1 +60
+wait 400
+expect seqaccamt 100
+expect dialpct1 100
+turn K1 -25
+wait 400
+expect seqaccamt 50
+expect dialpct1 50
+# SPAN powers up at ALL, which is the TOP of its travel - so its arc is full
+# and one click down from there is 16 steps, not 17. The arc is the KNOB'S
+# own range, 2 to ALL, which is this file's rule: the bottom stop
+# must draw an empty arc and not a ninth of one.
+expect accspan 17
+expect dialpct2 100
+turn K2 -40
+wait 400
+expect accspan 2
+expect dialpct2 0
+# one click is ONE step, which is why -40 lands on 2 and not somewhere odd:
+# forty clicks down from ALL over a travel of fifteen is the bottom stop.
+turn K2 +1
+wait 400
+expect accspan 3
+turn K2 +40
+wait 400
+expect accspan 17
+expect dialpct2 100
+# COLOUR powers up in the middle - the old fixed mix - and HOCKET at
+# the top, which is the hockets inheriting the whole accent.
+expect acccol 50
+expect dialpct3 50
+expect acchock 100
+expect dialpct4 100
+turn K3 -60
+turn K4 -60
+wait 400
+expect acccol 0
+expect dialpct3 0
+expect acchock 0
+expect dialpct4 0
+turn K3 +60
+turn K4 +60
+wait 400
+expect acccol 100
+expect acchock 100
+expect seqaccamt 50
+tap SEQ
+wait 60
+
+# ---- HOCKET 1 and HOCKET 2 ------------------------------------------
+tap ARP
+wait 300
+expect listpage 0
+turn K1 -60
+turn K2 -8
+turn K3 -4
+turn K4 -60
+wait 400
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+turn K1 +60
+turn K2 +8
+turn K3 +4
+turn K4 +60
+wait 400
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+# Two taps to Hocket 2, its ANSWER page between, and the page
+# is asserted rather than assumed - the one tap this used to be landed on the
+# ANSWER page and swept SHIFT and CHANCE with sizes meant for DELAY and
+# ANSWERS, which is how this was found.
+tap ARP
+wait 300
+tap ARP
+wait 300
+expect pageview 8
+expect listpage 0
+turn K1 -60
+turn K2 -8
+turn K3 -6
+turn K4 -60
+wait 400
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+turn K1 +60
+turn K2 +8
+turn K3 +6
+turn K4 +60
+wait 400
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+tap ARP
+wait 60
+
+# ---- THE REVERB PAGE: MIX, DECAY, PREDELAY, TONE --------------------
+tap FX
+wait 300
+turn K1 -60
+turn K2 -60
+turn K3 -60
+turn K4 -60
+wait 400
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+turn K1 +60
+turn K2 +60
+turn K3 +60
+turn K4 +60
+wait 400
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+tap HOME
+wait 60
+
+# ---- THE SOUND PAGE: FOLD, LEAN, HALF, LO-FI ------------------------
+# This file's own founding fault, kept here so it cannot come back.
+tap SEL
+wait 300
+turn K1 -60
+turn K2 -60
+turn K3 -60
+turn K4 -60
+wait 400
+expect dialpct1 0
+expect dialpct2 0
+expect dialpct3 0
+expect dialpct4 0
+turn K1 +60
+turn K2 +60
+turn K3 +60
+turn K4 +60
+wait 400
+expect dialpct1 100
+expect dialpct2 100
+expect dialpct3 100
+expect dialpct4 100
+tap SEL
+wait 60
+tap HOME
+wait 60

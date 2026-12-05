@@ -1,0 +1,314 @@
+# ONE CLICK IS ONE STEP, AND ONE PER CENT.
+#
+# THE FAULT AS REPORTED: on Sequence page 2, one click of STEPS should be one
+# step at every length up to 128, and long sequences only landed on odd
+# lengths. The reason is that STEPS moved by KNOB_PER_DETENT, which is two:
+# half the lengths were unreachable and WHICH half depended on where you
+# started, so an odd-length pattern could only ever be shortened to odd
+# lengths.
+#
+# An audit of every knob alongside it turned up ONE other with the same
+# fault - SWING - and the end of this file is that.
+#
+# No inline comments: the script reader takes them as arguments.
+
+wait 600
+
+# ---- AN EIGHT-STEP PATTERN -------------------------------------------
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 40
+tapkey w1
+wait 40
+tapkey w2
+wait 40
+tapkey w3
+wait 40
+tapkey w4
+wait 40
+tapkey w5
+wait 40
+tapkey w6
+wait 40
+tapkey w7
+wait 40
+tap REC
+wait 200
+expect seqlen 8
+
+# ---- SEQUENCE PAGE 2, AND EVERY LENGTH ON THE WAY DOWN ---------------
+# seqsteps reads the stored byte, where 0 means "the full recorded length",
+# so it is 0 before the knob is touched and 7 after one click down.
+tap SEQ
+wait 100
+expect listpage 1
+expect seqsteps 0
+turn K1 -1
+wait 60
+expect seqsteps 7
+turn K1 -1
+wait 60
+expect seqsteps 6
+turn K1 -1
+wait 60
+expect seqsteps 5
+turn K1 -1
+wait 60
+expect seqsteps 4
+turn K1 -1
+wait 60
+expect seqsteps 3
+turn K1 -1
+wait 60
+expect seqsteps 2
+turn K1 -1
+wait 60
+expect seqsteps 1
+
+# ---- AND IT STOPS AT ONE ---------------------------------------------
+turn K1 -1
+wait 60
+expect seqsteps 1
+turn K1 -1
+wait 60
+expect seqsteps 1
+
+# ---- EVERY LENGTH ON THE WAY BACK UP, AND THE TOP STORES 0 -----------
+turn K1 +1
+wait 60
+expect seqsteps 2
+turn K1 +1
+wait 60
+expect seqsteps 3
+turn K1 +1
+wait 60
+expect seqsteps 4
+turn K1 +1
+wait 60
+expect seqsteps 5
+turn K1 +1
+wait 60
+expect seqsteps 6
+turn K1 +1
+wait 60
+expect seqsteps 7
+turn K1 +1
+wait 60
+expect seqsteps 0
+
+# ---- AND THERE IS NO STOP AT THE RECORDED LENGTH ANY MORE ------------
+# This click used to do nothing. By the owner's ruling of 5 December STEPS
+# passes the recorded length at any time, so it GROWS the pattern instead -
+# and the stored byte still reads 0, because 0 means "all of it" and all of
+# it is now nine steps. The assertion that used to be here said seqsteps 0
+# twice over and would have gone on passing while the pattern lengthened
+# underneath it, which is why the LENGTH is asserted beside it.
+expect seqlen 8
+turn K1 +1
+wait 60
+expect seqsteps 0
+expect seqlen 9
+expect seqbar8 0
+
+# ---- AND NOW THE SYMPTOM ITSELF: AN ODD LENGTH -----------------------
+# Seven steps. With two a click, 6, 4 and 2 were unreachable from 7 and the
+# knob walked 7, 5, 3, 1 - "long sequences only land on odd lengths". Six is
+# the assertion that catches it.
+tap HOME
+wait 60
+tap SEQ
+wait 60
+tap REC
+wait 60
+tapkey w0
+wait 40
+tapkey w1
+wait 40
+tapkey w2
+wait 40
+tapkey w3
+wait 40
+tapkey w4
+wait 40
+tapkey w5
+wait 40
+tapkey w6
+wait 40
+tap REC
+wait 200
+expect seqlen 7
+tap SEQ
+wait 100
+expect listpage 1
+expect seqsteps 0
+turn K1 -1
+wait 60
+expect seqsteps 6
+turn K1 -1
+wait 60
+expect seqsteps 5
+turn K1 -1
+wait 60
+expect seqsteps 4
+
+# ---- SWING, THE ONE THE AUDIT FOUND ----------------------------------
+# 0 to 75 at two a click from a power-on of 0 reaches only even values, and
+# the value that matters most is odd: SWING 33 is the triplet feel, and
+# the clock checks measure the instrument against it.
+tap HOME
+wait 60
+tap SEQ
+wait 60
+expect listpage 0
+expect swing 0
+turn K2 +1
+wait 60
+expect swing 1
+turn K2 +1
+wait 60
+expect swing 2
+turn K2 +1
+wait 60
+expect swing 3
+
+# 33 exactly, which two a click could never land on
+turn K2 +30
+wait 100
+expect swing 33
+
+# and the top of its range still holds
+turn K2 +50
+wait 100
+expect swing 75
+turn K2 +5
+wait 60
+expect swing 75
+turn K2 -75
+wait 100
+expect swing 0
+turn K2 -5
+wait 60
+expect swing 0
+
+# ---- STEPS PASSES THE RECORDED LENGTH AT ANY TIME ---------------------
+# THE OWNER'S RULING, 5 December: it goes past the recorded length whether
+# or not ADD is lit. It was fenced behind adding until then, and
+# pool/tests/adding.txt holds the adding half; this is the half with the
+# sequence STOPPED, which is where the fence used to be.
+#
+# PAST THE LENGTH THE KNOB WRITES, which is the thing to know about it: the
+# new steps are the loop repeated from its start, so turning it back down
+# does not take them away again. That is why the grow takes an undo copy -
+# see the end of this section.
+tap HOME
+wait 60
+tap SEQ
+wait 60
+expect listpage 0
+tap REC
+wait 60
+tapkey w0
+wait 40
+tapkey w2
+wait 40
+tapkey w4
+wait 40
+tapkey w6
+wait 40
+tap REC
+wait 200
+expect seqlen 4
+expect playing 0
+tap SEQ
+wait 100
+expect listpage 1
+# AND THE STORED BYTE IS 4 AND NOT 0, which is pre-existing and worth
+# asserting rather than stepping around: recording a new pattern does not
+# reset the STEPS knob, and the section above left it at 4. Four of a
+# four-step pattern is all of it, so the screen reads the same either way.
+expect seqsteps 4
+
+# four clicks up, and the four new steps are the loop again
+turn K1 +4
+wait 120
+expect seqlen 8
+expect seqbar4 0
+expect seqbar5 2
+expect seqbar6 4
+expect seqbar7 6
+# the full length is stored as 0, so STEPS goes on following the pattern
+expect seqsteps 0
+
+# AND FOUR MORE, FROM THE FOUR IT WAS RECORDED AT. The loop base is taken
+# on the first grow of a run and kept: re-taking it here would read the
+# EIGHT the pattern has now and copy its first four, so step 8 would be
+# step 0 either way and step 10 would be step 2 - the same answer by luck.
+# Twelve from four is where the two rules part company on the 1.8 proof
+# already in adding.txt; what this asserts is that the content is the loop
+# and not four copies of step 0, which is the fault the argument to
+# seq_grow() exists to prevent.
+turn K1 +4
+wait 120
+expect seqlen 12
+expect seqbar8 0
+expect seqbar9 2
+expect seqbar10 4
+expect seqbar11 6
+
+# ---- AND TURNING IT BACK DOWN LOSES NOTHING --------------------------
+turn K1 -8
+wait 120
+expect seqsteps 4
+expect seqlen 12
+turn K1 +8
+wait 120
+expect seqsteps 0
+expect seqlen 12
+
+# ---- HOLD REC PUTS THE GROW BACK -------------------------------------
+# The first grow of a run takes the undo copy when adding is not lit -
+# notes, length and the STEPS knob - so a grow outside adding is not a
+# destructive edit with no way back, which is the one thing about this
+# ruling that would otherwise not be simple. The copy is taken ONCE per
+# run and not per click, or a grow would undo to the middle of itself.
+expect sequndo 1
+tap HOME
+wait 60
+tap SEQ
+wait 60
+expect listpage 0
+press REC
+wait 1400
+release REC
+wait 120
+expect flashline UNDONE
+expect seqlen 4
+expect seqbar0 0
+expect seqbar3 6
+# and the knob came back with the length: 4, which is what it held at the
+# moment the grow took the copy
+expect seqsteps 4
+
+# ---- WITH NOTHING RECORDED THE TOP IS ONE ----------------------------
+# There is no loop to repeat, so the knob must not build a pattern of
+# RESTS out of an empty one - a sequence of rests PLAYS, silently, and no
+# gesture should be able to make one. Adding never met this: ADD needs the
+# sequence playing and a pattern of no steps cannot play.
+#
+# The 1.0 record is the one on disk whose pattern is empty; the paths are
+# relative for the reason adding.txt gives.
+loadrec pool/tests/fixtures/preset-gongbox-1.0.rec
+wait 300
+expect seqlen 0
+tap SEQ
+wait 100
+expect listpage 1
+turn K1 +20
+wait 120
+expect seqlen 0
+turn K1 +100
+wait 120
+expect seqlen 0

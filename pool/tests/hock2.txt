@@ -1,0 +1,204 @@
+# HOCKET 2.
+#
+# WHAT HAS TO HOLD: a second hocket, the same code run with its own settings,
+# not a second implementation. Tapping the hocket button steps Hocket 1,
+# Hocket 2, then Main. Each page has the same four knobs and the same mode
+# keys. Hocket 2 is off at power-up. On Hocket 2's page one key switches what it
+# answers: the keys and the sequence, or Hocket 1. One way only - Hocket 1
+# never answers Hocket 2.
+#
+# THE ONE THING THAT IS NOT LIKE THAT is the switch for what Hocket 2 answers.
+# There are eleven black keys and eleven hocket modes, and the rule above wants
+# the same mode keys on both pages, so there was no key to take without
+# costing Hocket 2 a mode. It is the FOURTH POSITION OF THE ANSWERS KNOB
+# instead - the knob already labelled "what does this hocket answer" - which
+# reads Keys, Both, Sequence, Hocket 1. See ANSWERS2_NAME in app.c.
+
+wait 1600
+
+# ---- OFF AT POWER-UP, AND IT IS ITS OWN MACHINE ----------------------
+expect hock2mode 0
+expect hockmode 0
+
+# ---- THE ARP BUTTON STEPS FOUR PAGES NOW, THEN MAIN ------------------
+# Hocket 1, Hocket 1's ANSWER page, Hocket 2,
+# Hocket 2's ANSWER page, home. The second page of each is list_page 1 on the
+# same pageview, which is how the Sequence page carries its three.
+tap ARP
+wait 60
+expect pageview 2
+expect listpage 0
+tap ARP
+wait 60
+expect pageview 2
+expect listpage 1
+tap ARP
+wait 60
+expect pageview 8
+expect listpage 0
+tap ARP
+wait 60
+expect pageview 8
+expect listpage 1
+tap ARP
+wait 60
+expect pageview 0
+# and from anywhere else it opens Hocket 1 first
+tap SEQ
+wait 60
+expect pageview 1
+tap ARP
+wait 60
+expect pageview 2
+tap HOME
+wait 60
+
+# ---- THE MODE KEYS ARE THE SAME ELEVEN, AND ITS OWN ------------------
+# Setting Hocket 2's mode must not touch Hocket 1's, which is the whole claim
+# of "its own settings".
+tap ARP
+wait 60
+expect listpage 0
+tapkey b1
+wait 60
+expect hockmode 1
+expect hock2mode 0
+# two taps to Hocket 2 now: its ANSWER page sits between them
+tap ARP
+wait 60
+tap ARP
+wait 60
+expect pageview 8
+expect listpage 0
+tapkey b4
+wait 60
+expect hock2mode 4
+expect hockmode 1
+tap HOME
+wait 60
+
+# ---- AND THE SAME ELEVEN ON THE ANSWER PAGE --------------------------
+# Each hocket's second page shows the same mode tines as its first,
+# and the black keys pick the mode on both, which matches the sound pages.
+#
+# It once drew no list on the answer page and REFUSED its keys, with an
+# explicit `if (HOCK_P2) { k = HOCK_NMODE; }` in the handler. Both are gone,
+# and this is the assertion that says the two halves agree: a page that draws
+# a list and ignores its keys is the same fault as one that refuses keys for
+# a list it does not draw.
+#
+# EVERY LANDING IS ASSERTED and none assumed, which is a lesson paid for:
+# six files broke when the cycle went from two pages to four because they
+# counted taps instead of reading where they were.
+tap ARP
+wait 60
+expect pageview 2
+expect listpage 0
+tap ARP
+wait 60
+expect pageview 2
+expect listpage 1
+tapkey b6
+wait 60
+expect hockmode 6
+expect hock2mode 4
+
+# ---- AND HOCKET B's ANSWER PAGE, the fourth of the four --------------
+tap ARP
+wait 60
+expect pageview 8
+expect listpage 0
+tap ARP
+wait 60
+expect pageview 8
+expect listpage 1
+tapkey b9
+wait 60
+expect hock2mode 9
+expect hockmode 6
+
+# ---- AND THE MODE IS THE HOCKET'S, not the page's -------------------
+# The same hocket seen from its two pages must read the same mode: both pages
+# draw from one tine_hock_inst, so there is no second list to disagree.
+tap ARP
+wait 60
+expect pageview 0
+tap ARP
+wait 60
+expect pageview 2
+expect listpage 0
+expect hockmode 6
+tap HOME
+wait 60
+
+# ---- THE FOUR KNOBS ARE THE SAME FOUR, AND ITS OWN -------------------
+# Three taps to Hocket 2's FIRST page, because its ANSWER
+# page and Hocket 1's sit in the walk.
+tap ARP
+wait 60
+tap ARP
+wait 60
+tap ARP
+wait 60
+expect pageview 8
+expect listpage 0
+# THE POWER-ON LEVELS - Hocket 1
+# LEVEL 80 and HUMAN 20, Hocket 2 LEVEL 70 and HUMAN 30 - so the arithmetic
+# below starts from those. What this section is really asking has not
+# changed: moving Hocket 2's knob must move HOCKET 2's setting and leave
+# Hocket 1's exactly where it was.
+turn K1 -30
+wait 300
+expect hock2level 10
+expect hocklevel 80
+turn K4 -40
+wait 300
+expect hock2human 0
+expect hockhuman 20
+# ANSWERS has a FOURTH position on this page and three on Hocket 1's
+turn K3 20
+wait 300
+expect hock2answers 3
+tap HOME
+wait 60
+
+# ---- ONE WAY ONLY: HOCKET 1 NEVER ANSWERS HOCKET 2 -------------------
+# Hocket 1 on Echo answering the keys; Hocket 2 on Echo answering Hocket 1.
+# One key struck must give exactly one answer from each. If Hocket 1 heard
+# Hocket 2 the two would feed each other and the counts would run away - this
+# is the test that would catch that, and it is why the feed is one call that
+# does not exist rather than a flag.
+tap ARP
+wait 60
+tapkey b1
+wait 60
+expect hockmode 1
+turn K3 -20
+wait 300
+expect hockanswers 0
+# Two taps to Hocket 2, its ANSWER page between
+tap ARP
+wait 60
+tap ARP
+wait 60
+expect pageview 8
+expect listpage 0
+tapkey b1
+wait 60
+expect hock2mode 1
+turn K3 20
+wait 300
+expect hock2answers 3
+tap HOME
+wait 60
+tapkey w0
+wait 3000
+expect strikes_keys 1
+expect strikes_hock 1
+expect strikes_hock2 1
+# a second key, and still exactly one answer each
+tapkey w4
+wait 3000
+expect strikes_keys 2
+expect strikes_hock 2
+expect strikes_hock2 2

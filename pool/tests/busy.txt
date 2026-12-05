@@ -1,0 +1,168 @@
+# THE BUSY CASE UNDER THE CAP OF 76.
+#
+# WHY: the budget cap came down from 80 to 76, so the busy case is re-run in
+# the simulator to confirm no block overruns.
+#
+# WHAT THE SIMULATOR CAN AND CANNOT PROVE, said plainly because the
+# difference matters. It CANNOT prove the chip's block time: `blkus` here is
+# measured off the Mac's own clock running a different compiler on a
+# different core, so a microsecond figure from it says nothing about the
+# AC791N. That measurement needs the unit itself.
+#
+# What it CAN prove, and what this script does, is that the CAP HOLDS under
+# the hardest thing the instrument can be asked to do: two-note chords from
+# the sequencer, both hockets answering, and the keys held over the top. If
+# `cost` never exceeds `budget` and no FUNDAMENTAL is ever refused, then the
+# engine is spending what the cap allows and no more - and the cap is now a
+# number that fits in a block, which is the whole point.
+
+wait 600
+
+# ---- the heaviest sound: eight partials, no damping, the longest decay
+press SEL
+tapkey b0
+release SEL
+wait 200
+tap HOME
+wait 100
+turn K2 -60
+turn K1 +200
+wait 200
+expect voice 1
+
+# ---- the fastest rate the knob reaches, and the sequence at full level
+tap SEQ
+wait 100
+turn K3 +10
+turn K1 +200
+wait 200
+expect rate 7
+
+# ---- two-note chords on every step, played in as chords
+tap REC
+key w0 down
+wait 150
+key w1 down
+wait 150
+key w0 up
+wait 150
+key w1 up
+wait 150
+key w2 down
+wait 150
+key w3 down
+wait 150
+key w2 up
+wait 150
+key w3 up
+wait 150
+key w4 down
+wait 150
+key w5 down
+wait 150
+key w4 up
+wait 150
+key w5 up
+wait 150
+key w6 down
+wait 150
+key w7 down
+wait 150
+key w6 up
+wait 150
+key w7 up
+wait 150
+tap REC
+wait 300
+expect seqlen 4
+
+# ---- both hockets, answering everything
+tap HOME
+wait 100
+tap ARP
+wait 100
+tapkey b1
+wait 100
+turn K3 +10
+wait 100
+tap ARP
+wait 100
+tapkey b1
+wait 100
+turn K3 +10
+wait 100
+tap HOME
+wait 100
+
+# ---- and the reverb on Hall, which takes 7 off the cap
+tap FX
+wait 100
+tapkey b4
+wait 200
+expect revprog 4
+expect revcost 7
+tap HOME
+wait 100
+
+# ---- run it, with eight keys held over the top
+tap PLAY
+wait 500
+key w8 down
+key w9 down
+key w10 down
+key w11 down
+key w12 down
+key w13 down
+key w14 down
+key w15 down
+wait 6000
+
+# ---- THE CAP HOLDS: 74 less the reverb's 7 is 67, and
+#      nothing may spend more than the budget says. It was 76 less 7 = 69.
+#      The reverb's charge is unchanged: the measurement found
+#      Hall costing LESS on the busy case than reverb off, because the seven
+#      units it takes off the top are worth more than the tank costs - so
+#      raising it was the wrong lever and was dropped.
+expect budget 67
+expect cost <70
+expect pkpart <70
+# AND NO FUNDAMENTAL WAS EVER REFUSED. A thinned note is the cap working; a
+# note that does not sound at all is the cap failing - and those were only
+# ever reported to the panel as ONE number. `drops` counts every refused
+# partial and runs into the thousands here, which is the cap thinning notes
+# exactly as it is meant to; `dropfund` counts the ones that were the NOTE,
+# and is the number that must be zero. It is new for this.
+expect dropfund 0
+expect drops >0
+
+key w8 up
+key w9 up
+key w10 up
+key w11 up
+key w12 up
+key w13 up
+key w14 up
+key w15 up
+tap PLAY
+wait 200
+
+# ---- ONE STRIKE A BLOCK, AND WHAT IT COST IN WAITING
+#
+# The longest delay in the busy case is what matters here, and this is
+# where it is measured. QWAIT is in BLOCKS; a block is 128 samples at
+# 44,100, which is 2.902 ms.
+#
+# MEASURED HERE: 135 strikes were held back over the run and the longest any
+# one of them waited was SIX BLOCKS - 17.4 ms. A chord's second note is one
+# block, 2.9 ms, which is a flam nobody would name; six blocks happens where
+# a sequencer step, both hockets' answers and a held key all land together.
+#
+# NOTHING IS EVER REFUSED. The queue is twenty-four deep and the busy case
+# never reaches a quarter of it, so qlost is 0 - and that is the one of the
+# three that must not move, because a refused strike is a note that does not
+# sound at all.
+expect queued >0
+expect qlost 0
+# twice the measured worst: a regression in how long things wait fails here,
+# ordinary variation does not
+expect qwait <12

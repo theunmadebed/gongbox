@@ -1,0 +1,143 @@
+# The engine through the panel: one gong, the voice lifecycle, PARTIALS, and the
+# sixteen-gong total the readiness report planned on.
+# No tapkey here - it moves the clock 90 ms of its own.
+wait 600
+expect measure 0
+expect ringing 0
+expect sounding 0
+key w8 down
+key w8 up
+wait 20
+expect ringing 1
+expect sounding 8
+key w8 down
+key w8 up
+wait 20
+key w8 down
+key w8 up
+wait 20
+expect ringing 1
+expect sounding 8
+wait 9000
+expect ringing 0
+press GLO
+wait 50
+tapkey b3
+wait 50
+expect partials 4
+release GLO
+wait 50
+key w8 down
+key w8 up
+wait 20
+expect ringing 1
+expect sounding 4
+wait 9000
+press GLO
+wait 50
+tapkey b4
+wait 50
+expect partials 8
+release GLO
+wait 50
+key w0 down
+key w0 up
+key w1 down
+key w1 up
+key w2 down
+key w2 up
+key w3 down
+key w3 up
+key w4 down
+key w4 up
+key w5 down
+key w5 up
+key w6 down
+key w6 up
+key w7 down
+key w7 up
+key w8 down
+key w8 up
+key w9 down
+key w9 up
+key w10 down
+key w10 up
+key w11 down
+key w11 up
+key w12 down
+key w12 up
+key w13 down
+key w13 up
+key w14 down
+key w14 up
+key w15 down
+key w15 up
+wait 20
+# All sixteen keys PLAY, but only GB_MAXRING of them RING at
+# once. The ninth strike takes its room from a gong already sounding - silent first,
+# then quietest, then oldest - faded out over 4 ms so it does not click. Before the
+# cap this read 16 and 128, and on the chip that was 48 % of the audio budget plus
+# thirteen per gong: it overran at the fourth and sounded like a fault. The cap is
+# what makes the limit a limit instead of a glitch.
+# AND THE COUNT CAP IS NOT WHAT DECIDES. The cost cap is
+# on at GB_CEILING per cent of a block, and sixteen Sine strikes at eight partials
+# would be 172 % of one with no cap at all. What it arrives at is EIGHT gongs
+# carrying 34 partials between them - 77.6 % of a block - because the order
+# of levers is to shrink a new strike before stealing a ringing one, so the keyboard
+# ends up with more gongs at fewer partials each rather than fewer gongs at eight.
+# None of these numbers was typed by anybody; they are what the budget buys.
+expect ringing 8
+expect sounding 34
+expect ceiling 85
+# eight of the sixteen strikes were shrunk and six stole a gong's room. A stolen
+# gong is counted at FULL cost until its fade finishes - it is still being rendered
+# for those 4 ms - which is why only one is stolen a strike: stealing again inside
+# the same fade frees nothing and would empty the keyboard one gong at a time.
+expect steals 6
+expect shrinks 8
+
+# TURN THE CAP OFF on GLOBAL's black key 5 and the old behaviour is back, which is
+# what makes this a cap and not a rebuild: eight gongs, sixty-four partials, 109 %
+# of a block, and the backstop under it is the only thing left holding the line.
+press GLO
+wait 50
+tapkey b5
+wait 50
+release GLO
+wait 50
+expect cap 0
+expect ceiling 0
+key w0 down
+key w0 up
+key w1 down
+key w1 up
+wait 20
+# eight gongs again, and the two fresh strikes get their full eight partials; the
+# six still ringing keep the shrunk counts they were struck with, because turning
+# the cap off does not re-strike them.
+expect ringing 8
+expect sounding 46
+# and back on, at the build's ceiling
+press GLO
+wait 50
+tapkey b5
+wait 50
+release GLO
+wait 50
+expect cap 1
+expect ceiling 85
+
+# The wavetable read, on GLOBAL's spare black key. It starts smooth (the
+# read between two table points, which is what the reference renderer computes) and
+# key toggles rather than picks, so pressing it twice comes back to where it was.
+expect interp 1
+press GLO
+wait 50
+tapkey b2
+wait 50
+expect interp 0
+tapkey b2
+wait 50
+expect interp 1
+release GLO
+wait 50

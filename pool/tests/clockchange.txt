@@ -1,0 +1,157 @@
+# WHAT HAPPENS TO ANSWERS ALREADY WAITING WHEN THE CLOCK CHANGES UNDER THEM.
+#
+# Three things can move the tempo out from under an answer that is owed but
+# not yet due, and the rule for all three is the same: NOTHING BURSTS AND
+# NOTHING HANGS.
+#
+#   an answer's `due` is a FRAME COUNT, set when it was queued and counted
+#   down from there by advance_()
+#
+# So a tempo change moves the answers queued AFTER it and leaves the ones in
+# the air where they were going. Nothing is re-timed into the past, which is
+# what would make a burst; and every owed answer still counts down, which is
+# what stops a hang. The most a change can cost is one delay's worth of the
+# old tempo, on the answers already owed.
+#
+# HUMAN IS OFF throughout, so every window below is exact.
+#
+# The settings for all three: knob 120, DELAY at its top (four steps), Echo.
+#   a step at the knob's 120 = 125 ms   -> four steps = 500 ms
+#   a step at a clock's 60   = 250 ms   -> four steps = 1000 ms
+#   a step at a clock's 120  = 125 ms   -> four steps = 500 ms
+
+listen
+wait 1600
+expect tempo 120
+
+tap GLO
+wait 100
+tapkey 10
+wait 150
+expect clkext 1
+tap HOME
+wait 150
+clockrun 60
+wait 800
+expect clklocked 1
+
+tap ARP
+wait 150
+tapkey b1
+wait 150
+expect hockmode 1
+turn K2 60
+wait 100
+expect hockdelay 5
+turn K4 -60
+wait 100
+expect hockhuman 0
+tap HOME
+wait 200
+
+# ---- 1. LIVE'S TEMPO CHANGES WHILE AN ANSWER WAITS -------------------
+# The key is played at 60 bpm, so its answer is owed at 1000 ms. The tempo
+# doubles 300 ms later. The answer in the air KEEPS its 1000 ms.
+tapkey w4
+wait 300
+clockrun 120
+wait 350
+# 650 ms: the new tempo's four steps would be 500. The waiting answer must
+# NOT have been dragged forward to it.
+expect strikes_hock 0
+wait 500
+# 1150 ms: it lands where it was always going to, and ONE of it.
+expect strikes_hock 1
+wait 600
+# and nothing follows it - no second copy, no burst
+expect strikes_hock 1
+
+# and a key played NOW takes the new tempo: four steps at 120 is 500 ms
+expect clkbpm >100
+tapkey w6
+wait 650
+expect strikes_hock 2
+wait 600
+# still just the one answer for it
+expect strikes_hock 2
+
+# ---- 2. THE CLOCK STOPS, AND STARTS AGAIN ----------------------------
+# A key at 120 bpm: its answer is owed at 500 ms. The clock stops 200 ms in.
+# The answer must still land - an owed answer that hangs is worse than one
+# at the wrong tempo - and it must not be dragged forward either.
+tapkey w8
+wait 200
+clockrun off
+wait 450
+# 650 ms: the owed answer has landed, on time, and alone
+expect strikes_hock 3
+wait 1500
+# and the clock going away has not produced anything of its own
+expect strikes_hock 3
+
+# with no clock the hocket is back on the knob, which is also 120 here - so
+# what this proves is that it still answers at all, not which tempo it chose
+expect clklocked 0
+tapkey w10
+wait 650
+expect strikes_hock 4
+
+# the clock comes back at 60 and is followed again
+clockrun 60
+wait 900
+expect clklocked 1
+tapkey w12
+wait 650
+# the knob's 500 has passed; the followed 1000 has not
+expect strikes_hock 4
+wait 500
+expect strikes_hock 5
+
+# ---- 3. THE UNIT SWITCHES BETWEEN ITS OWN CLOCK AND THE OUTSIDE ONE --
+# A key while following 60: owed at 1000 ms. Switch to Internal 200 ms in.
+# The owed answer keeps its 1000 ms; the next key takes the knob's 500.
+# THE WAITS ARE SHORT HERE ON PURPOSE. A tap and a key each cost simulated
+# time of their own on top of the `wait` after them, so the four moves below
+# are already most of the way to the followed answer's ~1017 ms. The first
+# draft of this section allowed 400 ms after the switch, overshot the window
+# and read the answer as "dragged forward" when it had simply landed on
+# time. The assertion has to fall INSIDE the window to mean anything.
+tapkey w2
+wait 120
+tap GLO
+wait 70
+tapkey 8
+wait 70
+expect clkext 0
+tap HOME
+wait 120
+# short of the followed 1000, and well past the knob's 500: the owed answer
+# must NOT have been dragged forward to the tempo we just switched to
+expect strikes_hock 5
+wait 700
+# and it lands, once
+expect strikes_hock 6
+wait 600
+expect strikes_hock 6
+
+# and now on Internal a key takes the knob's 500
+tapkey w4
+wait 650
+expect strikes_hock 7
+
+# back to External, and the followed tempo is picked up again
+tap GLO
+wait 100
+tapkey 10
+wait 150
+expect clkext 1
+tap HOME
+wait 150
+clockrun 60
+wait 900
+expect clklocked 1
+tapkey w6
+wait 650
+expect strikes_hock 7
+wait 500
+expect strikes_hock 8

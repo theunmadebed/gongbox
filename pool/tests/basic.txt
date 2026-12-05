@@ -1,0 +1,298 @@
+# THE CAP IS 76, NOT 80. Measured on the unit: a block is 2902 us, the floor
+# 72.1 and a ringing partial
+# 36.979 - so eighty of them are 3030 us with the floor and 3219 with
+# Hall, which measured 110.9 %% of a block. 76 is what fits.
+# The pool app's panel, in the simulator: the four knobs, the three held lists,
+# HUMAN on the bare black keys, RECAST, OCT and the left-hand three.
+
+# WHAT IT BOOTS AS. It boots on CELESTA, so these are the
+# Celesta's own home values. SPACING is gone - the voice sets its own
+# stretch - and the third knob is TILT, whose step 50 is the voice exactly
+# as it is, which on the Celesta is 0 dB an octave. DAMP 1.00; DECAY 1.11 s,
+# which is the factory 2.5 s times the Celesta's VDECF of 0.45, to the
+# nearest step.
+#
+# STRANGE IS DIAL 4 AND NOT 35: the dial used to be CUBED
+# before it reached the engine, so 35 arrived as 0.042875. The cube is gone -
+# it made the first fifteen steps do nothing - so the home moved to the dial
+# that arrives as the same amount.
+#
+# And the wave list is gone: all four shaping knobs at zero is a pure sine,
+# which is snapshot 0, "Pure".
+wait 600
+expect voice 1
+expect tiltstep 50
+expect tilt100 0
+expect damp100 100
+expect decay10 11
+expect strange 4
+# There is no "shape" any more - the eleven snapshots are
+# scrapped, so there is no snapshot number to expect. The four shaping knobs
+# power up at 0, which is a pure sine, and that is what is checked instead.
+expect fold 0
+expect lean 0
+expect half 0
+expect grit 0
+# THE POWER-ON VALUES. The HUMAN dial is eleven
+# black keys and the readings line prints it as the key times ten, so a
+# reading of "HUMAN 10" is key 1.
+expect human 1
+expect hocklevel 80
+expect hockhuman 20
+expect hock2level 70
+expect hock2human 30
+expect layout 0
+expect way 1
+expect oct 0
+expect root 45
+expect tempo 120
+expect key -1
+# the pool's slots, and the BUDGET in plain-partial units - a two-tone
+# overtone spends two of them. The cap is 74, down from 76, measured on the
+# unit.
+expect pool 80
+expect budget 74
+
+# A white key strikes, and a gong is eight partials.
+# A STRIKE CASTS EIGHT PARTIALS, and the test picks the GONG to say so: the
+# Celesta's own overtones ring 1/0.18 as fast as its fundamental, so by 50 ms
+# most of them are already under the dead floor and the count is 2 or 3. That
+# is the voice and not a fault - so the check that a strike casts eight is
+# made on the voice whose overtones last.
+tap SEL
+wait 50
+# The Gong is key 1 - eleven voices in the instrument's own order, Celesta
+# first - and its stored number is still 0.
+tapkey b1
+wait 50
+tap HOME
+wait 50
+expect voice 0
+tapkey w8
+wait 50
+expect key 8
+expect ringing 1
+# the Gong, eight partials - and it is a BLOOM strike, so its
+# overtones fade in over a few hundred milliseconds. They are placed at the
+# strike either way, which is what this counts.
+expect partials 8
+
+# A BARE BLACK KEY IS THE HUMAN DIAL, eleven positions, low on the left.
+tapkey b4
+wait 50
+expect human 4
+tapkey b0
+wait 50
+expect human 0
+
+# THE SOUND LIST, on hold SEL: three voices then eight waves,
+# eleven entries on eleven black keys. Key 3 is the first wave, Sine; key 6 is
+# Leaning sine, which is wave 3.
+tap SEL
+wait 50
+expect page 1
+# BOTH SOUND PAGES ARE THE SAME ELEVEN VOICES, and what
+# differs is the four knobs under them - page 1 the Main four, page 2 FOLD,
+# LEAN, HALF and GRIT. So a black key picks a voice on EITHER page.
+tap SEL
+wait 50
+expect listpage 1
+# key 6 of the key order is the Bar, stored number 6 - and picking it here, on
+# page 2, must work exactly as it does on page 1
+tapkey b6
+wait 50
+expect voice 6
+# AND IT LEAVES THE FOUR SHAPING KNOBS WHERE THEY ARE, which is the
+# rule. They are still at their power-on 0 because nothing has turned them.
+expect fold 0
+expect grit 0
+# the shaping knobs are page 2's, so turning one here moves FOLD and not DECAY
+turn K1 +10
+wait 50
+expect fold 20
+# back to page 0 - a third tap goes to Main, so SEL twice from here
+tap SEL
+wait 50
+tap SEL
+wait 50
+expect listpage 0
+# key 1 is the GONG, stored number 0, and picking a voice leaves the shaping
+# knobs alone - only the Main four jump to its home
+tapkey b1
+wait 50
+expect voice 0
+expect fold 20
+tap HOME
+wait 50
+expect page 0
+
+# A black key picks from the list and does NOT move HUMAN while a page is held.
+expect human 0
+
+# THE LAYOUT, on LFO: ELEVEN of them once Octaves and Peak were added,
+# so every one of the eleven black keys has one and none is dead.
+# MENU_LAYOUT is 3 in the enum now that the step-rate and mode lists have
+# gone off their buttons.
+tap LFO
+wait 50
+expect page 3
+tapkey b1
+wait 50
+expect layout 1
+tapkey b2
+wait 50
+expect layout 2
+tapkey b9
+wait 50
+expect layout 9
+tapkey b10
+wait 50
+expect layout 10
+tapkey b0
+wait 50
+expect layout 0
+tap HOME
+wait 50
+
+# GLOBAL, on GLO: 440 and 432 in the first group, THE THREE COLOURWAYS in the
+# middle group of three.
+tap GLO
+wait 50
+expect page 4
+tapkey b1
+wait 50
+expect a432 1
+tapkey b0
+wait 50
+expect a432 0
+tapkey b5
+wait 50
+expect way 0
+tapkey b7
+wait 50
+expect way 2
+tapkey b6
+wait 50
+expect way 1
+# the keys outside both groups do nothing at all
+tapkey b2
+wait 50
+expect way 1
+tapkey b8
+wait 50
+expect way 1
+tap HOME
+wait 50
+expect page 0
+
+# THE FOUR KNOBS, in panel order: DECAY, DAMP, TILT, STRANGE.
+#
+# 74 AND NOT 90. The Main knobs hold across voices strictly, and picking a
+# voice touches no knob on either sound page. The script picks
+# several voices on its way here, and each pick USED to jump DECAY to that
+# voice's own home - so the number this landed on depended on which voice was
+# picked last. Nothing moves the knobs now but the knobs, so this is the
+# power-on 66 plus the four detents turned below, at 2 a detent: 74.
+turn K1 +4
+wait 50
+expect knob0 74
+turn K2 -4
+wait 50
+expect damp100 60
+# The third knob is TILT. Its step 50 is the voice as it is, and
+# the ends are 6 dB an octave either way, so eight steps up is
+# 6 x (58 - 50) / 50 = 0.96 dB an octave - which tilt100 reads in hundredths.
+turn K3 +4
+wait 50
+expect tiltstep 58
+expect tilt100 96
+# The STRANGE home is dial 4, not 35 - see the head of this file
+# - so five detents up is 4 + 10.
+turn K4 +5
+wait 50
+expect strange 14
+
+# and they stop at their ends rather than wrapping
+turn K4 +50
+wait 50
+expect strange 100
+turn K4 -80
+wait 50
+expect strange 0
+# and all the way down: step 0, which is the dull end, 6 dB an octave off
+turn K3 -60
+wait 50
+expect tiltstep 0
+# -599 and not -600: tilt100 is the dB an octave in hundredths, worked out in
+# single-precision float, and 6 x (0 - 50) / 50 lands a hair inside -6.
+expect tilt100 -599
+
+# RECAST on EDIT: a new alloy, every press.
+expect recasts 0
+tap EDIT
+wait 50
+expect recasts 1
+
+# OCT, and it stops at three.
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+wait 50
+expect oct 3
+tap OCT-
+wait 50
+expect oct 2
+
+# TEMPO, SWING and ROOT on the left, which are saved and shown and drive
+# nothing in this image.
+turn SELECT +5
+wait 50
+expect tempo 125
+# PRESET is WIDTH from 25 Nov - SWING moved to the Sequence page's own knob,
+# because the left-hand knobs are the instrument and the pages are the
+# arrangement. IT STARTS AT 50 SINCE 1.8, where it started at 100: 100 is the
+# widest the knob goes, so an instrument out of the box had the spread at its
+# extreme with nowhere to go but in.
+turn PRESET -3
+wait 50
+expect width 47
+# ---- AND THE SCREEN MUST BE SHOWING WIDTH ----------------------------
+# This is the assertion that was missing. At one point this
+# knob changed from SWING to WIDTH; left_turn() was updated and the readout
+# was not, so turning it moved gb.width - the sound really did get wide - and
+# the screen went on printing gb.swing, which lives on the Sequence page,
+# starts at 0 and never moves from here. The symptom on the unit was a reading
+# of 0 that would not move while the sound really was wide on headphones.
+#
+# `width` alone could never have caught it, because gb.width was always
+# right. `leftnum` is what the SCREEN is showing, off the same function the
+# drawing uses, so this asks what the player sees.
+expect leftknob 1
+expect leftnum 47
+# the left-hand knobs move ONE a detent, not two like the page knobs
+turn PRESET -10
+wait 50
+expect width 37
+expect leftnum 37
+turn PRESET +40
+wait 50
+# and it stops at its end rather than wrapping. 37 + 40 is 77, which is
+# inside the range, so the stop is asked for with a second turn: the claim is
+# that the knob ENDS at 100 and that is worth keeping now that the power-up
+# value is not already there.
+expect width 77
+expect leftnum 77
+turn PRESET +40
+wait 50
+expect width 100
+expect leftnum 100
+# the other two left-hand knobs still show their own settings
+turn SELECT +2
+wait 50
+expect leftknob 0
+expect leftnum 127
+
+turn ALGO -2
+wait 50
+expect root 43
