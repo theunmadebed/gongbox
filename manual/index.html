@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gongbox: Manual</title>
+<meta name="description" content="Gongbox: an imaginary metal instrument for the M-VAVE FM-1">
+<style>
+/* paper and ink: warm white paper, ink-blue type, vermilion for what is played, mustard for asides; a shade of the
+   paper for code and callouts (CTL-1's; a firmware may restyle its site) */
+:root {
+  --paper: #fbf8f1; --sheet: #efe9dc; --rule: #ddd4c2; --ink: #1e2b5a; --muted: #5d6585;
+  --hot: #e5482e; --hot-t: #f8d3c9; --cool: #d9a21b; --cool-t: #f5e4b8;
+  --hot-ink: #c23a22;                                 /* the vermilion as text: 4.5:1 on the paper */
+  color-scheme: light;
+}
+body {
+  background: var(--paper); color: var(--ink); margin: 0;
+  font: 400 17px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  padding-inline: 16px; padding-block: 32px 64px;
+}
+main { max-width: 46rem; margin: 0 auto; }
+.page > .site { max-width: 46rem; margin-inline: auto; }
+main:focus { outline: none; }
+h1, h2, h3 { font-family: inherit; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2.2rem; font-weight: 700; margin: 0 0 .4rem; letter-spacing: .02em; }
+h2 { font-size: 1.3rem; font-weight: 700; margin: 3rem 0 .8rem; padding-top: .8rem; border-top: 2px solid var(--ink); }
+h2 .num { color: var(--hot); margin-right: .5em; font-variant-numeric: tabular-nums; }
+h3 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 .5rem; }
+p, li { max-width: 65ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin: .2rem 0; }
+li::marker { color: var(--hot); }
+strong { font-weight: 700; }
+a { color: var(--ink); text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { background: var(--hot-t); }
+:focus-visible { outline: 3px solid var(--hot-ink); outline-offset: 2px; }
+.skip { position: absolute; left: 16px; top: -100px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 0 0 6px 6px; z-index: 1; }
+.skip:focus { top: 0; }
+code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; }
+code { background: var(--sheet); padding: .08em .35em; border-radius: 3px; }
+pre { background: var(--sheet); border-radius: 6px; padding: 14px 16px; overflow-x: auto; line-height: 1.45; margin: 0 0 1.2rem; }
+pre code { background: none; padding: 0; font-size: inherit; }
+hr { display: none; }
+.table { overflow-x: auto; margin: 0 0 1.3rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; color: var(--muted); border-bottom: 2px solid var(--ink); }
+td:first-child { white-space: nowrap; }
+.lede { margin-bottom: 1.6rem; }
+.status { background: var(--sheet); border-radius: 6px; padding: 12px 16px; }
+.status p { margin: 0; }
+.site { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; margin: 0 0 1.6rem; padding-bottom: .5rem; border-bottom: 2px solid var(--ink); }
+.site .home { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; color: var(--ink); text-decoration: none; }
+.site .home:hover { color: var(--hot-ink); background: none; }
+.site nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .92rem; }
+.site nav a { color: var(--ink); text-underline-offset: 3px; }
+.site nav a[aria-current] { text-decoration: none; color: var(--hot-ink); }
+a.home { color: inherit; text-decoration: none; }
+a.home:hover { background: none; color: var(--hot-ink); }
+main > a.home { display: inline-block; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem; }
+.callout { border-left: 4px solid var(--cool); background: var(--cool-t); padding: 10px 16px; margin: 0 0 1.2rem; max-width: 65ch; border-radius: 0 6px 6px 0; }
+.callout p { margin: 0; }
+details { background: var(--sheet); border-radius: 6px; padding: 0 16px; margin: 0 0 1.2rem; }
+details > summary { cursor: pointer; padding: 10px 0; }
+details[open] > summary { margin-bottom: .4rem; }
+details > :last-child { margin-bottom: 1rem; }
+.swatch { display: inline-block; width: .7em; height: .7em; margin-right: .4em; vertical-align: .02em; }
+nav.contents ol { columns: 2 14rem; column-gap: 2rem; padding-left: 1.3rem; }
+.figs { display: flex; flex-wrap: wrap; gap: 20px; margin: .4rem 0 1.6rem; }
+figure { margin: 0; flex: 0 1 auto; }
+figure img { display: block; max-width: 100%; height: auto; }
+figure.shot img { width: 300px; image-rendering: pixelated; border-radius: 4px; box-shadow: 0 0 0 1px var(--rule); }
+figure.wide { flex-basis: 100%; }
+figure.wide img { width: 100%; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: .4rem; max-width: 300px; }
+figure.wide figcaption { max-width: none; }
+nav.contents li { break-inside: avoid; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+<style>
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026 Jack Glass
+
+   GONGBOX'S SITE IN THE INSTRUMENT'S OWN BRONZE (base/tools/manual_html.py --css).
+
+   The five numbers are the unit's, copied out of COLWAY[1] in pool/app.c - the row
+   gb.way picks by default - so the page and the screen are the same colours and not
+   two people's idea of bronze:
+
+       ground  #2b0f0d    the screen's background      -> --paper
+       gold    #e9b85a    headings and values          -> --hot, --hot-ink
+       label   #cfa57c    the small words beside them  -> --muted
+       lit     #fff1d0    what is lit or playing       -> --ink (the body text)
+       rule    #6b332a    the lines between things     -> --rule
+
+   Only the custom properties at :root are touched. Every rule in manual_html.py's
+   own CSS is built on them, so the whole site follows and there is no second copy
+   of that stylesheet to keep in step.
+
+   CONTRAST, measured rather than eyeballed, all against the #2b0f0d ground:
+   the body text 15.9:1, the gold 9.7:1, the label 7.9:1. WCAG 2.2 AA wants 4.5:1
+   for text and 3:1 for large text, so the smallest of the three has it twice over.
+   That matters here: the three colours ARE the instrument's, and if one of them did
+   not reach 4.5:1 the page would have to differ from the unit. None of them does. */
+
+:root {
+  --paper: #2b0f0d;          /* the screen's ground */
+  --sheet: #3b1613;          /* a shade of it, for code and callouts */
+  --rule: #6b332a;           /* the screen's rule */
+  --ink: #fff1d0;            /* the screen's "lit": the body text */
+  --muted: #cfa57c;          /* the screen's label */
+  --hot: #e9b85a;            /* the screen's gold */
+  --hot-ink: #e9b85a;        /* and as text: 9.7:1 on the ground, so it needs no darker twin */
+  --hot-t: #4a2118;          /* the accent's tint - DARK here, because the page is */
+  --cool: #cfa57c;
+  --cool-t: #40231c;
+  color-scheme: dark;
+}
+
+/* The page is dark at every setting. A reader who prefers light gets a dark page
+   anyway, which is the deliberate choice: the point of the colourway is that the
+   page looks like the thing in your hands. Nothing here is colour-coded, so no
+   information is lost either way. */
+
+/* The screenshots are 240 x 240 of a physical screen. Left to themselves they
+   stretch to the column and go soft, so they are pinned to a sensible size and
+   scaled with whole pixels - the same reason tools/page_sheet.py doubles rather
+   than resamples. The border stands them off a background that is nearly their
+   own colour. */
+img {
+  image-rendering: pixelated;
+  width: 240px;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+/* Two screens side by side where the text compares them, one under the other on
+   a phone. */
+p:has(> img + img) { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* The warning. There is one on this site and it is the one that says the firmware
+   is replaced, so it is a blockquote and it is the only thing on the page with a
+   gold edge. */
+blockquote {
+  border-inline-start: 4px solid var(--hot);
+  background: var(--hot-t);
+  margin-inline: 0;
+  padding: 12px 16px;
+  border-radius: 0 4px 4px 0;
+}
+
+/* THE INSTALL BUTTON. The landing page asks for a button, and manual_html.py
+   escapes the markdown it is given, so there is no HTML to write and no class to
+   hang this on - a bold link on its own line comes out as
+
+       <p><strong><a href="install/">Install Gongbox X.Y</a></strong></p>
+
+   and that is what is styled here. The selector is keyed on the href, which is
+   the site's own fixed path and not something that can move, so the rule cannot
+   start matching some other link. The nav's "Install" link has the same href and
+   is deliberately left out: it is not inside a <strong>. */
+main p > strong > a[href="install/"] {
+    display: inline-block;
+    padding: 12px 22px;
+    border-radius: 6px;
+    background: var(--hot);
+    color: var(--paper);
+    text-decoration: none;
+    font-size: 19px;
+}
+main p > strong > a[href="install/"]:hover,
+main p > strong > a[href="install/"]:focus-visible {
+    /* --ink on --paper is the body text's own pair, 15.9:1, so the hovered
+       state is no harder to read than the page around it */
+    background: var(--ink);
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="page">
+<main id="content" tabindex="-1">
+<a class="home" href="../">Gongbox</a>
+<h1>Manual</h1>
+<p>Each button opens a page. Press it again to cycle through available pages. The four knobs under the screen do what the page says.</p>
+<p>Lists are chosen on the eleven black keys. The screen shows them as a row of tines, with the current one lit.</p>
+<div class="table" tabindex="0" role="region" aria-label="Table (Printed, What it does in Gongbox)"><table><thead><tr><th>Printed</th><th>What it does in Gongbox</th></tr></thead><tbody><tr><td><code>HOME</code></td><td>the main page</td></tr><tr><td><code>SEL</code></td><td>the voices</td></tr><tr><td><code>ENV</code></td><td>the scales</td></tr><tr><td><code>LFO</code></td><td>the layout</td></tr><tr><td><code>SEQ</code></td><td>the sequencer</td></tr><tr><td><code>ARP</code></td><td>the hockets</td></tr><tr><td><code>FX</code></td><td>the reverb</td></tr><tr><td><code>SAVE</code></td><td>the presets. Press again for the next bank</td></tr><tr><td><code>GLO</code></td><td>global settings. Press it twice for the version</td></tr><tr><td><code>EDIT</code></td><td>recasts the metal; on the scales and sequencer pages it re-deals that page</td></tr><tr><td><code>PLAY</code></td><td>starts and stops the sequencer</td></tr><tr><td><code>REC</code></td><td>tap to record, or to add to a playing sequence; hold to undo. Sequencer page only</td></tr><tr><td><code>OCT −</code> <code>OCT +</code></td><td>down and up an octave</td></tr></tbody></table></div>
+<h2 id="home-the-main-page">HOME: the main page</h2>
+<p>The four knobs on the left set MASTER volume, TEMPO, WIDTH (how wide the stereo is) and ROOT (the key). DECAY: how long a note rings. DAMP: how quickly the high overtones die away. TILT: darker or brighter. STRANGE: how far the overtones wander. EDIT recasts the metal.</p>
+<div class="figs"><figure class="shot"><img src="img/01-main.png" alt="The main page: GONGBOX and the voice name Celesta along the top, TEMPO 120, WIDTH 50 and ROOT A under it, a row of tines, and the four knobs DECAY, DAMP, TILT and STRANGE" loading="lazy"><figcaption>The main page, as the unit starts</figcaption></figure><figure class="shot"><img src="img/31-main-playing.png" alt="The same page with a sequence running and a hocket answering it" loading="lazy"><figcaption>The main page while it is being played</figcaption></figure></div>
+<h2 id="sel-voices">SEL: voices</h2>
+<p>Eleven voices. The second page bends the wave: FOLD, LEAN, HALF, LO-FI. Your knob settings stay the same as you move between voices.</p>
+<div class="figs"><figure class="shot"><img src="img/18-sound-page1.png" alt="The sound page: Celesta, Gong, Tine, Log, Xylophone, Chime, Bar, Glass, Pan, Marimba and Tack" loading="lazy"><figcaption>The eleven voices</figcaption></figure></div>
+<h2 id="env-scales">ENV: scales</h2>
+<p>Six pages. The last is a shuffled mix; EDIT deals a new one.</p>
+<div class="figs"><figure class="shot"><img src="img/20-scales-page1.png" alt="The scales page, the first of six" loading="lazy"><figcaption>Scales, one of six pages</figcaption></figure></div>
+<h2 id="lfo-layout">LFO: layout</h2>
+<p>How the scale is spread across the keys. The tines on the main page rearrange to match.</p>
+<div class="figs"><figure class="shot"><img src="img/23-layout-page1.png" alt="The layout page: Centre, Fifths, Shuffle, Ladder, Fourths, Thirds, Zigzag, Spiral, Twins, Octaves and Peak" loading="lazy"><figcaption>The layout</figcaption></figure></div>
+<h2 id="seq-sequencer">SEQ: sequencer</h2>
+<p>Tap REC, play your notes one step at a time, then tap REC or PLAY to finish. A black key is a rest. Two keys together make a chord. While a sequence plays, the black keys transpose it, and OCT − and OCT + move only what you play over the top. REC works on the sequencer pages only; anywhere else it says so and does nothing. Go to any other page while recording and it stops, the same as tapping REC. What you played is kept.</p>
+<p>Each note is recorded at the octave it was played at, so a bass part and a line an octave above it can sit in one sequence — press OCT − or OCT + while you record, or while you add. The OCTAVE knob still moves the whole sequence, wherever its notes were played.</p>
+<p>Tap REC while a sequence plays to add to it. What you play lands on the nearest step. A step holds two notes; a third replaces the older one. Tap REC again to stop adding. Hold REC to undo: the sequence goes back to how it was before you started adding. Going to another page stops adding too. The notes you added stay; hold REC on a sequencer page to undo them. To record a new sequence while one plays, tap PLAY to stop it, then REC.</p>
+<p>STEPS can go past the recorded length, up to 128, whether you are adding or not, and the loop repeats to fill it. Below the recorded length STEPS only hides steps and turning it back up brings them back; above it the knob lengthens the pattern itself, so turning it down again does not take the new steps away. Hold REC to undo that too.</p>
+<p>Page 1: LEVEL, SWING, RATE, OCTAVE. Page 2: STEPS, DENSITY, ROTATE, HUMAN. The black keys choose the direction. EDIT rolls a new pattern.</p>
+<p>Page 3: the accent, which emphasises some steps of the pattern and not others. The black keys choose the shape — Off, Pulse, Last, Ramp up, Ramp down, Peak, Valley, Shuffle — and the four knobs are:</p>
+<p>AMOUNT: how much. SPAN: how many steps the shape is drawn over, 2 to 16 or ALL; a span that does not divide the pattern walks its accents through it. COLOUR: at 0 an accent is a brighter strike, at 100 it is a step that rings on while the others are damped, and 50 is both. HOCKET: how much of the accent the hockets inherit — at 0 their answers are even. EDIT re-deals the Shuffle shape.</p>
+<div class="figs"><figure class="shot"><img src="img/06-sequence-stopped.png" alt="The sequencer, stopped, with eight steps recorded" loading="lazy"><figcaption>The sequencer, stopped, with eight steps</figcaption></figure><figure class="shot"><img src="img/09-sequence-page2.png" alt="The second page, with STEPS, DENSITY, ROTATE and HUMAN on the four knobs" loading="lazy"><figcaption>Its second page: the shape of the pattern</figcaption></figure><figure class="shot"><img src="img/12-sequence-page3-accent-off.png" alt="The third page: the eight accent shapes on the black keys, with Off chosen, and the four knobs AMOUNT 50%, SPAN ALL, COLOUR 50 and HOCKET 100%" loading="lazy"><figcaption>Its third page: the accent</figcaption></figure></div>
+<h2 id="arp-hockets">ARP: hockets</h2>
+<p>Two hockets, <strong>A and B</strong>, two pages each - four pages, and ARP steps through them. Each answers what it hears, a few steps later. The black keys choose how it answers.</p>
+<p>The first page of each: LEVEL, how loud. DELAY, how many steps later. ANSWERS, who it listens to - you, the sequence, or both; Hocket B can also answer Hocket A. HUMAN, which loosens the timing.</p>
+<div class="figs"><figure class="shot"><img src="img/14-hocket-1.png" alt="Hocket A" loading="lazy"><figcaption>Hocket A</figcaption></figure></div>
+<p>The second page shapes the answer itself. OCTAVE moves it up or down. SHIFT moves it along the scale. CHANCE is how often it sounds at all. REPEATS turns one answer into a run of up to four, each further along than the last and a little quieter. At 0, 0, 100, 0 the answer is unchanged.</p>
+<div class="figs"><figure class="shot"><img src="img/14b-hocket-1-answer.png" alt="Hocket A, second page" loading="lazy"><figcaption>Hocket A, second page</figcaption></figure></div>
+<p>Hocket B is the same two pages with its own settings.</p>
+<div class="figs"><figure class="shot"><img src="img/15-hocket-2.png" alt="Hocket B" loading="lazy"><figcaption>Hocket B</figcaption></figure><figure class="shot"><img src="img/15b-hocket-2-answer.png" alt="Hocket B, second page" loading="lazy"><figcaption>Hocket B, second page</figcaption></figure></div>
+<h2 id="fx">FX</h2>
+<p>The black keys choose the effect: Off, Ambience, Room, Plate, Hall and Echo. The knobs are MIX, DECAY, PREDELAY and TONE.</p>
+<p><strong>MIX crosses from dry to wet.</strong> At 0 you hear the instrument alone; at 100 you hear the reverb alone and none of the dry. <strong>Equal parts is at 71, not 50</strong>: most of the knob is given to the quieter mixes, because the wet takes over quickly and the top of the travel would otherwise be all much the same. It powers up at 46.</p>
+<p>TONE goes from dark to open. The tail gets darker as it dies away.</p>
+<div class="figs"><figure class="shot"><img src="img/17-reverb-hall.png" alt="The reverb page, set to Hall: the six programs on the black keys and MIX 46%, DECAY 7.3s, PREDELAY 0ms, TONE 83" loading="lazy"><figcaption>The reverb, set to Hall</figcaption></figure></div>
+<p>On Echo, PREDELAY is the echo time (10 ms to a second, not locked to the tempo) and DECAY is the number of repeats. Each repeat comes back duller than the last.</p>
+<div class="figs"><figure class="shot"><img src="img/17b-reverb-echo.png" alt="The reverb page, set to Echo: MIX 46%, DECAY 9 reps, PREDELAY 10ms, TONE 83" loading="lazy"><figcaption>Echo: PREDELAY is the time and DECAY counts the repeats</figcaption></figure></div>
+<h2 id="save-presets">SAVE: presets</h2>
+<p>Four banks of eleven. Tap a black key to load, hold it to save. Press SAVE again for the next bank. A preset keeps the sound, the scale, the layout, the sequence, the hockets and the FX.</p>
+<div class="figs"><figure class="shot"><img src="img/28-presets-bank1-part-full.png" alt="Bank 1 of 4, with three of the eleven slots full and one lit, and the line TAP TO LOAD HOLD TO SAVE" loading="lazy"><figcaption>Bank 1, three slots used</figcaption></figure></div>
+<h2 id="glo-global">GLO: global</h2>
+<p>440 or 432 Hz, the colour, internal or external clock, and erase all presets. Tuning and colour are kept when you switch off; the clock goes back to internal.</p>
+<p>When Gongbox follows an outside clock, the sequence and the hockets keep to its tempo. While the clock is set to external the TEMPO knob is ignored, and the tempo you had is still there when you go back to internal.</p>
+<p>Over USB the FM-1 also appears on a computer as an audio source, so you can record it. Everything else starts fresh each time; presets are how you keep things. Page 2 shows the version.</p>
+<div class="figs"><figure class="shot"><img src="img/25-global-page1.png" alt="Global page 1: 440 Hz or 432 Hz, Clock int and Clock ext, the colourways Amber, Bronze and Muted stone, and Erase all" loading="lazy"><figcaption>Global page 1</figcaption></figure></div>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>The FM-1 works but the install page can't find it:</strong> check the USB cable is a data cable, close any other software or tab using the FM-1, and press Install again.</li><li><strong>The install stopped part way:</strong> press Install again. It carries on from where it stopped, even if the FM-1 has been switched off.</li><li><strong>It's stuck on the GONGBOX screen:</strong> leave it switched on. It restarts itself and comes up in SAFE MODE, and you can install again.</li><li><strong>The screen stays dark:</strong> the install page can't reach it. There is a repair tool for technical users. It needs a Mac and Terminal, and may not work on newer units.</li></ul>
+</main>
+</div>
+</body>
+</html>
